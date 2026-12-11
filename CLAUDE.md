@@ -1,0 +1,3 @@
+# Projektregeln
+
+@AGENTS.md

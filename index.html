@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Erkunde das elektromagnetische Spektrum von Radiowellen bis Gammastrahlung.">
+  <meta name="theme-color" content="#101522">
+  <title>Das elektromagnetische Spektrum · NW-Modellbaukasten</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="grafik.js" defer></script>
+  <script src="spektrum.js" defer></script>
+</head>
+<body>
+  <header class="top wrap">
+    <a class="brand" href="#modell"><span aria-hidden="true"></span>NW-Modellbaukasten</a>
+    <nav aria-label="Abschnitte"><a href="#modell">Modell</a><a href="#uebung">Üben</a><a href="#stolpersteine">Stolpersteine</a></nav>
+  </header>
+  <main class="wrap">
+    <section id="modell" aria-labelledby="titel">
+      <div class="intro">
+        <p>Physik · Sek I</p>
+        <h1 id="titel">Das elektromagnetische Spektrum</h1>
+        <p class="lead">Zieh den Regler von Radiowellen bis Gammastrahlung. Beobachte, wie Wellenlänge, Frequenz und Energie zusammenhängen.</p>
+      </div>
+      <div class="instrument">
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Skala">
+            <button type="button" data-scale="wavelength" aria-pressed="true">Wellenlänge</button>
+            <button type="button" data-scale="frequency" aria-pressed="false">Frequenz</button>
+            <button type="button" data-scale="energy" aria-pressed="false">Energie</button>
+          </div>
+          <label class="overlay">Hervorheben
+            <select id="layer">
+              <option value="spectrum">Spektralbereiche</option>
+              <option value="ion">Ionisation</option>
+              <option value="air">Atmosphäre</option>
+            </select>
+          </label>
+        </div>
+        <div class="plot">
+          <div class="plot-heading"><strong id="active-name">Sichtbares Licht</strong><span>Welle schematisch dargestellt</span></div>
+          <canvas id="wave" width="1000" height="170" aria-hidden="true"></canvas>
+          <div class="band-wrap" id="band-wrap">
+            <canvas id="band" width="1000" height="42" aria-hidden="true"></canvas>
+            <span class="cursor" id="cursor" aria-hidden="true"></span>
+          </div>
+          <div class="ticks" id="ticks" aria-hidden="true"></div>
+          <label class="slider-label" for="position"><span>Position im Spektrum</span><span id="scale-unit"></span></label>
+          <input id="position" type="range" min="3" max="21" step="0.0001" value="14.7365">
+          <p class="layer-note" id="layer-note" hidden></p>
+        </div>
+        <div id="areas" class="areas" role="group" aria-label="Spektralbereich wählen"></div>
+        <label class="area-picker">Spektralbereich wählen <select id="area-select"></select></label>
+      </div>
+      <div class="readout">
+        <dl class="metrics" aria-label="Werte an der gewählten Stelle">
+          <div><dt>Wellenlänge λ</dt><dd id="metric-wavelength"></dd></div>
+          <div><dt>Frequenz f</dt><dd id="metric-frequency"></dd></div>
+          <div><dt>Energie pro Photon</dt><dd id="metric-energy"></dd></div>
+        </dl>
+        <details class="scale-help">
+          <summary>Zehnerpotenzen lesen</summary>
+          <p>10³ bedeutet 1.000, 10⁶ bedeutet eine Million und 10⁻³ bedeutet ein Tausendstel. Auf der logarithmischen Skala bedeutet ein Schritt von 10³ zu 10⁶ eine Vergrößerung um den Faktor 1.000.</p>
+          <p>Im Vakuum gilt λ = c / f. Die Photonenenergie folgt aus E = h · f. Ein Elektronenvolt (eV) ist eine kleine Energieeinheit.</p>
+        </details>
+      </div>
+      <article class="example" aria-labelledby="example-title">
+        <canvas id="scene" width="500" height="230" aria-hidden="true"></canvas>
+        <div class="example-text" aria-live="polite">
+          <p class="topic" id="example-topic">Im Alltag</p>
+          <h2 id="example-title"></h2>
+          <p id="example-text"></p>
+        </div>
+      </article>
+    </section>
+    <section class="learning prism" aria-labelledby="prism-title">
+      <div class="prism-copy">
+        <h2 id="prism-title">Sichtbares Licht</h2>
+        <p>Ein Prisma lenkt kurzwelliges violettes Licht stärker ab als langwelliges rotes Licht. So wird weißes Licht in seine Farben aufgefächert.</p>
+        <button id="prism-play" type="button">Licht aufspalten</button>
+      </div>
+      <div>
+        <canvas id="prism" width="630" height="230" role="img" aria-label="Ein Prisma zerlegt einen weißen Strahl in Spektralfarben."></canvas>
+        <label class="slider-label" for="visible"><span>Farbe wählen</span><output id="visible-output" for="visible">550 nm</output></label>
+        <input id="visible" type="range" min="380" max="750" value="550" step="1">
+        <div class="visible-labels"><span>380 nm · Violett</span><span>750 nm · Rot</span></div>
+      </div>
+    </section>
+    <section class="learning" aria-labelledby="lernweg">
+      <h2 id="lernweg">Vom Radio zum Licht</h2>
+      <ol class="steps">
+        <li><strong>Vergleichen</strong><span>Wähle Radiowellen und sichtbares Licht. Bei welchem Bereich liegen die Wellenberge dichter beieinander?</span></li>
+        <li><strong>Umschalten</strong><span>Zeige nacheinander Wellenlänge und Frequenz. Bewege den Regler nach rechts und vergleiche die Zahlen.</span></li>
+        <li><strong>Einordnen</strong><span>Wähle „Atmosphäre“. Welche Bereiche können vom Boden aus gut beobachtet werden?</span></li>
+      </ol>
+    </section>
+    <section class="learning practice" id="uebung" aria-labelledby="quiz-title">
+      <h2 id="quiz-title">Üben</h2>
+      <p id="quiz-prompt"></p>
+      <div id="quiz-options" class="quiz-options" role="group" aria-label="Antwort auswählen"></div>
+      <div class="quiz-bottom"><p id="quiz-feedback" role="status"></p><button id="quiz-next" type="button" hidden>Weiter</button></div>
+    </section>
+    <section class="learning" id="stolpersteine" aria-labelledby="myth-title">
+      <h2 id="myth-title">Stolpersteine <span>Stimmt das?</span></h2>
+      <div id="myths" class="myths"></div>
+    </section>
+  </main>
+  <footer class="wrap">Fachliche Grundlagen <a href="https://science.nasa.gov/ems/01_intro/">NASA</a> und <a href="https://openstax.org/books/physics/pages/15-1-the-electromagnetic-spectrum">OpenStax Physics</a></footer>
+</body>
+</html>
