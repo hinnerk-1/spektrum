@@ -167,36 +167,48 @@ const SZENEN = {
   },
 
   xray: () => {
-    // Knochen einer Hand
-    const knochen = (x1, y1, x2, y2, d) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="url(#knochen)" stroke-width="${d}" stroke-linecap="round"/>`;
-    const finger = [[-62, 6], [-30, -8], [0, -12], [30, -8], [62, 4]];
-    let hand = knochen(300, 330, 296, 270, 18) + knochen(338, 330, 336, 272, 14);
-    [[300, 258], [318, 252], [336, 256], [306, 240], [324, 236], [342, 242], [292, 246]].forEach(([x, y]) => hand += `<ellipse cx="${x}" cy="${y}" rx="9" ry="8" fill="url(#knochen)"/>`);
-    finger.forEach(([dx, w], i) => {
-      const bx = 318 + dx * .5, by = 232;
-      const kx = 318 + dx, ky = i === 0 ? 196 : 150;
-      const winkel = Math.atan2(ky - by, kx - bx);
-      hand += knochen(bx, by, kx, ky, 11);
-      let x = kx, y = ky;
-      const glieder = i === 0 ? [34, 26] : [40, 28, 20];
-      glieder.forEach((l, j) => {
-        const a = i === 0 ? winkel - .25 : -Math.PI / 2 + dx / 260;
-        const nx = x + Math.cos(a) * l, ny = y + Math.sin(a) * l;
-        hand += knochen(x + Math.cos(a) * 5, y + Math.sin(a) * 5, nx, ny, 9 - j);
-        x = nx; y = ny;
-      });
+    // Skelett: je Strahl Basis (Handwurzel), Grundgelenk, Mittel-, Endgelenk, Spitze
+    const strahlen = [
+      [[296, 246], [264, 210], [242, 184], [226, 164]],                 // Daumen, seitlich abgespreizt
+      [[306, 234], [292, 160], [285, 118], [281, 92], [279, 74]],        // Zeigefinger
+      [[320, 232], [318, 154], [316, 106], [315, 78], [314, 58]],        // Mittelfinger
+      [[334, 234], [343, 160], [349, 118], [352, 92], [354, 74]],        // Ringfinger
+      [[346, 240], [366, 174], [375, 142], [380, 120], [383, 104]]       // kleiner Finger
+    ];
+    const knochen = (a, b, d, luecke = 3) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+      const ux = dx / l, uy = dy / l;
+      return `<line x1="${a[0] + ux * luecke}" y1="${a[1] + uy * luecke}" x2="${b[0] - ux * luecke}" y2="${b[1] - uy * luecke}" stroke="url(#knochen)" stroke-width="${d}" stroke-linecap="round"/>`;
+    };
+    // Weichteile aus demselben Skelett: breite Linien über die Knochen, an der Spitze etwas länger
+    let weich = `<polygon points="276,262 282,170 300,146 330,142 358,150 382,176 374,250 356,290 300,292"/><polygon points="282,330 284,270 364,272 360,330"/>`;
+    strahlen.forEach((s, i) => {
+      const [p, q] = [s[s.length - 2], s[s.length - 1]];
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const spitze = [q[0] + (q[0] - p[0]) / l * 9, q[1] + (q[1] - p[1]) / l * 9];
+      const punkte = [...s.slice(i === 0 ? 0 : 1), spitze].map(x => x.join(",")).join(" ");
+      weich += `<polyline points="${punkte}" fill="none" stroke-width="${i === 0 ? 30 : i === 4 ? 24 : 27}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    });
+    let hand = knochen([300, 330], [302, 268], 18, 0) + knochen([342, 330], [338, 270], 13, 0);
+    [[300, 258], [318, 254], [336, 258], [306, 242], [322, 240], [340, 246], [292, 252]].forEach(([x, y]) => hand += `<ellipse cx="${x}" cy="${y}" rx="8.5" ry="7.5" fill="url(#knochen)"/>`);
+    strahlen.forEach((s, i) => {
+      const dicke = i === 0 ? [11, 9.5, 8] : [10, 9, 8, 7];
+      for (let j = 0; j < s.length - 1; j++) hand += knochen(s[j], s[j + 1], dicke[j], j === 0 ? 6 : 3);
     });
     return rahmen(`
       <rect width="640" height="360" fill="#0b1018"/>
       <rect x="150" y="18" width="340" height="324" rx="10" fill="#2a2f3a"/>
       <rect x="164" y="32" width="312" height="296" rx="4" fill="#e9f2ff" filter="url(#glow)" opacity=".7"/>
       <rect x="164" y="32" width="312" height="296" rx="4" fill="url(#film)"/>
-      <path d="M262 340 C 250 290 230 260 236 238 C 214 226 200 214 226 196 C 238 190 254 206 262 214 L 268 120 C 268 96 296 96 296 120 L 300 92 C 300 70 330 70 330 92 L 334 106 C 334 84 362 84 362 106 L 366 140 C 366 118 394 118 394 140 L 390 236 C 386 270 370 300 366 340Z" fill="#9fb8dc" opacity=".16"/>
-      <g opacity=".95">${hand}</g>
+      <g clip-path="url(#filmRand)">
+        <g fill="#9fb8dc" stroke="#9fb8dc" opacity=".2">${weich}</g>
+        <g opacity=".95">${hand}</g>
+      </g>
       <rect x="164" y="32" width="312" height="296" rx="4" fill="url(#leuchtGlanz)"/>
-      <text x="460" y="54" text-anchor="end" font-family="DM Mono, monospace" font-size="12" fill="#9fb8dc">L</text>
+      <text x="460" y="54" text-anchor="end" font-family="DM Mono, monospace" font-size="12" fill="#9fb8dc">R</text>
       ${schild("RÖNTGENBILD")}
     `, `<radialGradient id="film" cx="50%" cy="55%" r="70%"><stop offset="0" stop-color="#1d2c44"/><stop offset="1" stop-color="#070b14"/></radialGradient>
+        <clipPath id="filmRand"><rect x="164" y="32" width="312" height="296" rx="4"/></clipPath>
         <linearGradient id="knochen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f8ff"/><stop offset="1" stop-color="#a9c0e2"/></linearGradient>
         <linearGradient id="leuchtGlanz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>`);
   },
