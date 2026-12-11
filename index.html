@@ -9,18 +9,19 @@
   <link rel="stylesheet" href="style.css">
   <script src="grafik.js" defer></script>
   <script src="spektrum.js" defer></script>
+  <script src="versuch.js" defer></script>
 </head>
 <body>
   <header class="top wrap">
     <a class="brand" href="#modell"><span aria-hidden="true"></span>NW-Modellbaukasten</a>
-    <nav aria-label="Abschnitte"><a href="#modell">Modell</a><a href="#uebung">Üben</a><a href="#stolpersteine">Stolpersteine</a></nav>
+    <nav aria-label="Abschnitte"><a href="#versuch">Versuch</a><a href="#uebung">Üben</a><a href="#stolpersteine">Stolpersteine</a></nav>
   </header>
   <main class="wrap">
     <section id="modell" aria-labelledby="titel">
       <div class="intro">
-        <p>Physik · Sek I</p>
+        <p>Physik · Wellen</p>
         <h1 id="titel">Das elektromagnetische Spektrum</h1>
-        <p class="lead">Zieh den Regler von Radiowellen bis Gammastrahlung. Beobachte, wie Wellenlänge, Frequenz und Energie zusammenhängen.</p>
+        <p class="lead">Vom Radio bis zum Röntgenbild. Zieh über das Band und beobachte, was sich ändert, wenn die Wellenberge näher zusammenrücken.</p>
       </div>
       <div class="instrument">
         <div class="toolbar">
@@ -38,17 +39,22 @@
           </label>
         </div>
         <div class="plot">
-          <div class="plot-heading"><strong id="active-name">Sichtbares Licht</strong><span>Welle schematisch dargestellt</span></div>
+          <div class="plot-heading"><strong id="active-name">Sichtbares Licht</strong><span>Abstände stark vereinfacht</span></div>
           <canvas id="wave" width="1000" height="170" aria-hidden="true"></canvas>
+          <label class="tilt">Welle drehen<input type="range" min="0" max="48" value="28" id="tilt"><output id="angle" for="tilt">28°</output></label>
+          <button id="propagate">Welle bewegen</button>
+          <p class="fields"><span>Elektrisches Feld</span><span>Magnetisches Feld</span></p>
+          <p class="field-help">Die Felder schwingen senkrecht zueinander. Drehe die Ansicht. λ zeigt den Abstand von einem Wellenberg zum nächsten. Die Animation zeigt eine Schwingung in Zeitlupe. Ihre Dauer ist hier für alle Bereiche gleich.</p>
           <div class="band-wrap" id="band-wrap">
             <canvas id="band" width="1000" height="42" aria-hidden="true"></canvas>
             <span class="cursor" id="cursor" aria-hidden="true"></span>
           </div>
           <div class="ticks" id="ticks" aria-hidden="true"></div>
-          <label class="slider-label" for="position"><span>Position im Spektrum</span><span id="scale-unit"></span></label>
+          <label class="slider-label" for="position"><span>Skala im Vakuum</span><span id="scale-unit"></span></label>
           <input id="position" type="range" min="3" max="21" step="0.0001" value="14.7365">
           <p class="layer-note" id="layer-note" hidden></p>
         </div>
+        <p class="legend-note">Nur der schmale Regenbogen zeigt sichtbares Licht. Die übrigen Farben helfen dir, Bereiche zu unterscheiden. Die Grenzen sind Näherungen.</p>
         <div id="areas" class="areas" role="group" aria-label="Spektralbereich wählen"></div>
         <label class="area-picker">Spektralbereich wählen <select id="area-select"></select></label>
       </div>
@@ -64,6 +70,23 @@
           <p>Im Vakuum gilt λ = c / f. Die Photonenenergie folgt aus E = h · f. Ein Elektronenvolt (eV) ist eine kleine Energieeinheit.</p>
         </details>
       </div>
+
+      <section class="lab" id="versuch" aria-labelledby="frage">
+        <div class="lab-head">
+          <div><h2 id="frage">Welche Welle kommt zuerst an?</h2><p>Zwei Signale starten gleichzeitig im Vakuum. Wähle eine Frequenz für B und beobachte die Spitzen der beiden Signale.</p></div>
+          <div class="seg" role="group" aria-label="Frequenz von B"><button data-mode="0" aria-pressed="false">Gleiche Frequenz</button><button data-mode="1" aria-pressed="true">Doppelte Frequenz</button></div>
+        </div>
+        <canvas id="experiment" width="1440" height="440" role="img"></canvas>
+        <div class="player">
+          <button id="play">Abspielen</button>
+          <input type="range" min="0" max="1000" value="400" id="time" aria-label="Zeit im Versuch">
+          <button id="reset">Zurücksetzen</button>
+        </div>
+        <p id="observation" role="status"></p>
+        <details><summary>Wie lässt sich das erklären?</summary>
+          <p>Die Frequenz gibt an, wie oft das elektrische Feld an einem Ort pro Sekunde schwingt. Bei doppelter Frequenz halbiert sich im Vakuum der Abstand zwischen den Wellenbergen. Beide Signale legen in derselben Zeit dieselbe Strecke zurück. Die Kurve zeigt das elektrische Feld. Die Bewegung läuft in Zeitlupe.</p>
+        </details>
+      </section>
       <article class="example" aria-labelledby="example-title">
         <canvas id="scene" width="500" height="230" aria-hidden="true"></canvas>
         <div class="example-text" aria-live="polite">
@@ -75,7 +98,7 @@
     </section>
     <section class="learning prism" aria-labelledby="prism-title">
       <div class="prism-copy">
-        <h2 id="prism-title">Sichtbares Licht</h2>
+        <h2 id="prism-title">Licht durch ein Prisma</h2>
         <p>Ein Prisma lenkt kurzwelliges violettes Licht stärker ab als langwelliges rotes Licht. So wird weißes Licht in seine Farben aufgefächert.</p>
         <button id="prism-play" type="button">Licht aufspalten</button>
       </div>

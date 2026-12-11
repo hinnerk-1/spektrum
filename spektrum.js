@@ -26,6 +26,7 @@ const layerNotes = {
   air:"Helle Bereiche markieren grobe Durchlassfenster für sichtbares Licht, manche Radiowellen und Teile des Infrarots. Wie viel ankommt, hängt auch von Wetter, Höhe und Wellenlänge ab."
 };
 const myths = [
+  ["Eine höhere Frequenz macht Licht im Vakuum schneller.","Mehr Schwingungen","↔","gleicher Weg","Bei höherer Frequenz liegen die Wellenberge enger zusammen. Im Versuch kommen beide Signale gleichzeitig an."],
   ["Licht und Radiowellen sind etwas völlig Verschiedenes.","Radio","↔","Licht","Beides sind elektromagnetische Wellen. Sie unterscheiden sich in Wellenlänge, Frequenz und Energie pro Photon."],
   ["Alle elektromagnetische Strahlung ist gleich gefährlich.","Photonenenergie","+","Einwirkung","Die Wirkung hängt unter anderem von der Photonenenergie, der Intensität und der Einwirkdauer ab."],
   ["Handys senden die gleiche Strahlung wie ein Röntgengerät.","Funk","≠","Röntgen","Mobilfunk verwendet Funkwellen. Ihre Photonen haben deutlich weniger Energie als Röntgenphotonen."],
@@ -52,6 +53,42 @@ let questionIndex=0;
 let solved=false;
 let animationId;
 let dragging=false;
+let phase=0;
+let waveFrame;
+let waveColor;
+const propagate=byId("propagate");
+
+function paintWave() {
+  drawWave(byId("wave"), Number(slider.value), waveColor, Number(byId("tilt").value), phase);
+}
+
+function pauseWave() {
+  cancelAnimationFrame(waveFrame);
+  waveFrame=null;
+  propagate.textContent=reduceMotion.matches ? "Viertelwelle weiter" : "Welle bewegen";
+}
+
+propagate.onclick=()=>{
+  if(waveFrame) return pauseWave();
+  if(phase===1) phase=0;
+  if(reduceMotion.matches) {
+    phase=Math.min(1,phase+.25);
+    paintWave();
+    return;
+  }
+  const start=performance.now()-phase*4800;
+  propagate.textContent="Pause";
+  function move(now) {
+    phase=Math.min(1,(now-start)/4800);
+    paintWave();
+    if(phase<1) waveFrame=requestAnimationFrame(move);
+    else pauseWave();
+  }
+  waveFrame=requestAnimationFrame(move);
+};
+reduceMotion.addEventListener("change",pauseWave);
+pauseWave();
+
 
 function superscript(exponent) {
   const signs={"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
@@ -109,7 +146,11 @@ function render(){
   const nm=wavelength*1e9;
   const color=area.id==="visible" ? lightColor(nm) : plotColors[area.id];
   const layer=byId("layer").value;
-  drawWave(byId("wave"),position,color);
+  const angle=Number(byId("tilt").value);
+  byId("angle").textContent=angle+"°";
+  document.documentElement.style.setProperty("--electric",color);
+  waveColor=color;
+  paintWave();
   drawBand(byId("band"),areas,layer,position,lambdaAt);
   byId("cursor").style.left=(position-3)*100/18+"%";
   byId("metric-wavelength").textContent=wavelengthReading(wavelength);
@@ -140,6 +181,7 @@ function setPosition(exponent) {
 }
 
 function showPrism(progress=1) {
+
   const nm=Number(visible.value);
   byId("visible-output").textContent=nm+" nm";
   drawPrism(byId("prism"),nm,progress);
@@ -189,7 +231,12 @@ function displayQuestion(){
       if(solved) return;
       solved=index===question.answer;
       button.classList.add(solved?"correct":"wrong");
-      byId("quiz-feedback").textContent=solved ? "Richtig. "+question.feedback : "Versuch es noch einmal.";
+      byId("quiz-feedback").textContent=solved ? "Richtig. "+question.feedback : "Versuch es noch einmal. " + [
+        "Suche den Bereich direkt jenseits von Rot.",
+        "Stell dir mehr Wellenberge auf derselben Strecke vor.",
+        "Suche den schmalen Regenbogen auf dem Band.",
+        "Im Produkt h · f bleibt h konstant."
+      ][questionIndex];
       byId("quiz-next").hidden=!solved;
       if(solved) options.querySelectorAll("button").forEach(option=>option.setAttribute("aria-disabled","true"));
     });
@@ -230,6 +277,8 @@ bandWrap.addEventListener("pointermove",event=>{
   if(dragging && event.isPrimary) positionFromPointer(event);
 });
 bandWrap.addEventListener("lostpointercapture",()=>{dragging=false;});
+byId("tilt").addEventListener("input",render);
+new ResizeObserver(render).observe(byId("wave"));
 slider.addEventListener("input",render);
 slider.addEventListener("keydown",event=>{
   const delta={ArrowLeft:-.18,ArrowRight:.18,ArrowDown:-.18,ArrowUp:.18,PageDown:-1.8,PageUp:1.8}[event.key];

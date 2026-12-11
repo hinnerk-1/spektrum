@@ -100,7 +100,7 @@ footer a { color:var(--accent); }
   .learning { margin-top:32px; }
   .practice, .prism, .example-text { padding:16px; }
   .steps,.myths,.example,.prism { grid-template-columns:1fr; gap:8px; }
-  .example canvas { max-height:170px; object-fit:cover; object-position:center; }
+  .example canvas { max-height:170px; object-fit:contain; object-position:center; }
   .prism { gap:16px; }
   .areas { display:none; }
   .area-picker { display:flex; justify-content:space-between; margin-top:8px; }
@@ -123,3 +123,50 @@ footer a { color:var(--accent); }
   .metrics dd { font-size:.82rem; overflow-wrap:anywhere; }
 }
 @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+
+.lab { padding:24px; margin-block:24px; border:1px solid var(--line); background:var(--surface); border-radius:20px; }
+.lab-head { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.lab h2 { font-size:clamp(1.7rem,3.3vw,2.8rem); }
+.lab p { margin:8px 0; max-width:76ch; color:var(--muted); }
+.lab .seg { flex:none; grid-template-columns:repeat(2,1fr); }
+#experiment { display:block; width:100%; height:clamp(210px,25vw,304px); margin-block:16px 8px; border-radius:12px; }
+.player { display:grid; grid-template-columns: 132px minmax(0,1fr) 132px; align-items:center; gap:16px; }
+#time { width:100%; margin:0; min-height:44px; cursor:pointer; }
+#observation { font-weight:600; color:var(--ink); margin-block:12px; }
+.lab details { border-top:1px solid var(--line); }
+.legend-note { font-size:.8rem; color:var(--muted); margin:8px 0; }
+@media (max-width:950px) {
+  .lab-head { display:grid; gap:8px; }
+}
+@media (max-width:600px) {
+  .lab { padding:12px; }
+  .player { gap:4px; grid-template-columns:1fr 1fr; }
+  #time { grid-row:1; grid-column:1/-1; }
+  .lab .seg button { padding:4px; }
+  .top { flex-wrap:wrap; gap:0 8px; }
+}
+
+#play { background:var(--action); color:var(--page); border-color:var(--action); }
+.lab { --action:#a9e3f6; }
+#time { accent-color:var(--action); }
+.intro { padding-block:24px 16px; }
+.top nav a:first-child { color:#a9e3f6; }
+@media (prefers-reduced-motion:no-preference) {
+  button { transition:background-color .18s, border-color .18s; }
+  .myths details[open] .mini { animation:reveal .32s ease-out; }
+  @keyframes reveal { from { opacity:0; transform:translateY(6px); } }
+}
+
+#visible { appearance:none; background:linear-gradient(90deg,#784bf2,#397fff 22%,#44dc78 38%,#ffe06a 55%,#f96058 73%,#bd4a61) center / 100% 8px no-repeat; }
+#visible::-webkit-slider-thumb { appearance:none; width:20px; height:20px; border:3px solid white; background:#152338; border-radius:50%; }
+
+.tilt { display:grid; grid-template-columns:auto minmax(0,1fr) 40px; align-items:center; gap:12px; min-height:44px; font-size:.86rem; font-weight:600; }
+.tilt output { text-align:right; font-variant-numeric:tabular-nums; }
+#tilt { width:100%; min-height:44px; margin:0; cursor:pointer; touch-action:pan-y; }
+
+#wave { height:clamp(170px,20vw,245px); }
+.fields { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0; font-size:.8rem; font-weight:600; }
+.fields span::before { content:""; display:inline-block; width:14px; height:3px; vertical-align:middle; margin-right:4px; background:var(--electric); }
+.fields span + span::before { background:#ffc08f; }
+.field-help { font-size:.82rem; margin:8px 0 16px; color:var(--muted); }
+#propagate { margin-bottom:8px; }

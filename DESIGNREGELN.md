@@ -22,3 +22,7 @@ Der gemeinsame Bezugspunkt sind die [Designregeln des NW-Modellbaukastens](https
 ## Technik
 
 Statische Dateien und relative Pfade für GitHub Pages. Vor einer Übergabe Stand, Prüfungen und offene Punkte in `AUFTRAG.md` aktualisieren.
+
+## Räumliche Modelle
+
+Eine verstellbare räumliche Ansicht macht Strukturen oder Richtungen sichtbar. Die Ausgangslage lässt sich mit dem Winkelregler wiederfinden. Bewegungen zeigen einen fachlichen Zusammenhang und lassen sich anhalten oder schrittweise betrachten.

@@ -21,40 +21,68 @@ function lightColor(nm) {
   return "rgb("+channels.join(",")+")";
 }
 
-function drawWave(canvas, position, color) {
-  const ctx=canvas.getContext("2d");
-  const w=canvas.width;
-  const h=canvas.height;
-  const middle=h*.53;
-  ctx.clearRect(0,0,w,h);
-  ctx.strokeStyle="#263149";
-  ctx.lineWidth=1;
-  for (let x=0;x<=w;x+=w/18) {
+function drawWave(canvas, position, color, degrees, phase) {
+  const ctx = canvas.getContext("2d");
+  const {width, height} = canvas.getBoundingClientRect();
+  const ratio = Math.min(3, devicePixelRatio);
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  ctx.scale(ratio, ratio);
+  const angle = degrees * Math.PI / 180;
+  const amplitude = height * .32;
+  const middle = height * .56;
+  const margin = amplitude * .53;
+  const span = width - 2 * margin;
+  const cycles = 2.5 + 5 * ((position - 3) / 18) ** 1.5;
+  const period = span / cycles;
+  const orange = "#ffc08f";
+
+  // Zwei senkrechte Feldachsen, gemeinsam um die Ausbreitungsachse gedreht.
+  function project(x, magnetic) {
+    const field = amplitude * Math.sin(2 * Math.PI * (x / period - phase));
+    const rotation = angle + (magnetic ? Math.PI/2 : 0);
+    return [margin + x + field * Math.sin(rotation) * Math.min(.48, period * .14 / amplitude),
+            middle - field * Math.cos(rotation)];
+  }
+  function line(a, b, ink, weight=1) {
     ctx.beginPath();
-    ctx.moveTo(x,10);
-    ctx.lineTo(x,h-9);
+    ctx.moveTo(...a);
+    ctx.lineTo(...b);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = weight;
     ctx.stroke();
   }
-  for(let y=middle-48;y<=middle+52;y+=24) {
+  for (let x=margin; x<=width-margin; x+=span/18) {
+    line([x,32],[x,height-8],"#253046");
+  }
+  line([margin,middle],[width-margin,middle],"#8698b7");
+  for (const magnetic of [true,false]) {
+    const ink = magnetic ? orange : color;
+    ctx.globalAlpha = .32;
+    for (let x=0; x<span; x+=period/24) {
+      line([margin+x,middle],project(x,magnetic),ink);
+    }
+    ctx.globalAlpha = 1;
     ctx.beginPath();
-    ctx.moveTo(0,y);
-    ctx.lineTo(w,y);
+    for (let x=0; x<=span; x+=.5) ctx.lineTo(...project(x,magnetic));
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
+    ctx.shadowColor = ink;
+    ctx.shadowBlur = 9;
     ctx.stroke();
+    ctx.shadowBlur = 0;
   }
-  const normalized=(position-3)/18;
-  const cycles=1.3+13.2*normalized**1.65;
-  ctx.beginPath();
-  for(let x=0;x<=w;x+=1.5){
-    const y=middle-Math.sin(x/w*Math.PI*2*cycles-Math.PI/2)*45;
-    if(x===0) ctx.moveTo(x,y);
-    else ctx.lineTo(x,y);
+  const first = project(period * (.25 + phase),false);
+  const second = project(period * (1.25 + phase),false);
+  for (const crest of [first,second]) {
+    line([crest[0],22],crest,"#b7c8df");
+    line([crest[0],17],[crest[0],26],"#e3efff",2);
   }
-  ctx.strokeStyle=color;
-  ctx.lineWidth=2.6;
-  ctx.shadowColor=color;
-  ctx.shadowBlur=15;
-  ctx.stroke();
-  ctx.shadowBlur=0;
+  line([first[0],21],[second[0],21],"#e3efff");
+  ctx.font = "600 15px system-ui";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f3f6ff";
+  ctx.fillText("λ",(first[0]+second[0])/2,15);
 }
 
 function drawBand(canvas, areas, layer, position, lambdaAt) {
@@ -169,17 +197,17 @@ function drawPrism(canvas, wavelength, progress) {
   ray(238,92,332,127,"#e8f4ff",2,9);
   for(let i=0;i<38;i++) {
     const nm=380+i*10;
-    const target=200-(nm-380)*.255;
+    const target=205-(nm-380)*.15;
     ctx.globalAlpha=.68;
     ray(332,127,332+280*progress,127+(target-127)*progress,lightColor(nm),2,3);
   }
   ctx.globalAlpha=1;
-  const chosenY=200-(wavelength-380)*.255;
+  const chosenY=205-(wavelength-380)*.15;
   ray(332,127,332+280*progress,127+(chosenY-127)*progress,lightColor(wavelength),3,9);
   ctx.fillStyle="#d7e4f6";
   ctx.font="500 15px system-ui";
   ctx.fillText("Weißes Licht",24,72);
-  if(progress>.9) ctx.fillText(wavelength+" nm",524,Math.min(218,Math.max(32,chosenY+23)));
+  if(progress>.9) ctx.fillText(wavelength+" nm",524,126);
 }
 
 function drawExample(canvas, id, label) {

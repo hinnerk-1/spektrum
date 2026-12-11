@@ -17,3 +17,9 @@ Statische Seite aus HTML, CSS und JavaScript. GitHub Pages veröffentlicht die D
 ## Geprüft
 
 Bedienpfade in Chromium und in WebKit bei 390 px. Bildschirmfotos in WebKit bei 390 px, 820 × 1180 und 1180 × 820. Für die Weiterarbeit pro Assistent einen getrennten Worktree und einen Aufgabenbranch verwenden, siehe `AGENTS.md`.
+
+## Interaktiver Versuch
+
+Welche Welle kommt zuerst an? Zwei Signale starten gleichzeitig im Vakuum. Wähle eine Frequenz für B und beobachte die Spitzen der beiden Signale. Die Zeitleiste lässt sich anhalten oder direkt verschieben. Bei reduzierter Bewegung schaltet der Startknopf schrittweise weiter.
+
+Die drehbare Projektion zeigt elektrisches und magnetisches Feld und den Abstand zwischen Wellenbergen.
