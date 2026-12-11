@@ -144,5 +144,7 @@
     </section>
   </main>
   <footer class="fuss spalte">Daten und Grundlagen: <a href="https://science.nasa.gov/ems/01_intro/">NASA, Tour of the Electromagnetic Spectrum</a> und <a href="https://openstax.org/books/physics/pages/15-1-the-electromagnetic-spectrum">OpenStax Physics</a>. Bereichsgrenzen sind Näherungen.</footer>
+<script>/* iOS: Doppeltipp-Zoom sicher abfangen (auch in Apps); der zweite Tipp wirkt trotzdem */
+{let t0=0;document.addEventListener('touchend',e=>{if(e.touches.length)return;const n=performance.now(),el=e.target;if(n-t0<380&&!el.closest('input,textarea,select,canvas')){e.preventDefault();el.click&&el.click()}t0=n},{passive:false})}</script>
 </body>
 </html>

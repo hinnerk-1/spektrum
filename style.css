@@ -1,3 +1,4 @@
+*,*::before,*::after{touch-action:manipulation}/* kein Doppeltipp-Zoom, auch in rollbaren Bereichen */
 /* Das Spektrum – dunkles Optiklabor mit einem leuchtenden Band */
 :root {
   --grund: #05070d;
