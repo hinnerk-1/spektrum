@@ -56,7 +56,7 @@ const hoch = e => String(e).split("").map(c => ({ "-": "⁻", 0: "⁰", 1: "¹",
 function lesbar(v, einheit) {
   const e = Math.floor(Math.log10(v));
   if (e >= -2 && e <= 3) return zahl.format(v) + " " + einheit;
-  return zahl.format(v / 10 ** e) + " · 10" + hoch(e) + " " + einheit;
+  return zahl.format(v / 10 ** e) + "·10" + hoch(e) + " " + einheit;
 }
 function wellenlaenge(v) {
   if (v >= 1000) return lesbar(v / 1000, "km");
@@ -89,11 +89,12 @@ let bandCache = null, bandSchluessel = "";
 function masse() {
   const w = leinwand.clientWidth;
   const klein = w < 600;
-  const welleH = klein ? 156 : 236;
-  const bandY = welleH + 24;
-  const bandH = klein ? 68 : 108;
+  const hoch = innerHeight;
+  const welleH = klein ? 92 : w < 1000 ? 136 : hoch < 900 ? 112 : 160;
+  const bandY = welleH + 20;
+  const bandH = klein ? 52 : w < 1000 ? 72 : hoch < 900 ? 64 : 80;
   const tickY = bandY + bandH + 10;
-  const groesse = !klein && z.skala === "wavelength";
+  const groesse = !klein && hoch >= 1000 && z.skala === "wavelength";
   const h = tickY + 22 + (groesse ? 36 : 0);
   return { w, klein, welleH, bandY, bandH, tickY, groesse, h };
 }
@@ -227,7 +228,6 @@ function aktualisieren() {
   const b = bereichBei(z.p);
   const l = lambdaAt(z.p), f = fAt(z.p), e = PLANCK_EV * f;
   document.documentElement.style.setProperty("--farbe", farbeBei(z.p, true));
-  $("wert-bereich").textContent = b.name;
   $("wert-wellenlaenge").textContent = wellenlaenge(l);
   $("wert-frequenz").textContent = frequenz(f);
   $("wert-energie").textContent = energie(e);
@@ -237,11 +237,10 @@ function aktualisieren() {
     z.bereich = b;
     const a = ALLTAG[b.id];
     $("szene-bild").innerHTML = SZENEN[b.id]();
-    $("szene-kicker").textContent = "Im Alltag · " + b.name;
+    $("szene-kicker").textContent = b.name + " · im Alltag";
     $("szene-titel").textContent = a.titel;
     $("szene-satz").textContent = a.satz;
     $("bereich-auswahl").value = b.id;
-    document.querySelectorAll("[data-bereich]").forEach(k => k.setAttribute("aria-pressed", String(k.dataset.bereich === b.id)));
   }
   $("szene-mass").textContent = `Wellenlänge hier: ${wellenlaenge(l)} · ganzer Bereich: ${SPANNE[b.id]}`;
   if (b.id === "visible") {
@@ -273,7 +272,10 @@ function starte() {
 function bewegungKnopf() {
   const k = $("bewegung");
   k.setAttribute("aria-pressed", String(z.laeuft));
-  k.textContent = z.laeuft ? "Pause" : (ruhig.matches ? "Schritt weiter" : "Abspielen");
+  const text = z.laeuft ? "Pause" : (ruhig.matches ? "Schritt weiter" : "Abspielen");
+  k.querySelector(".knopf-text").textContent = text;
+  k.setAttribute("aria-label", z.laeuft ? "Welle anhalten" : ruhig.matches ? "Welle einen Schritt weiter" : "Welle abspielen");
+  k.querySelector("svg").innerHTML = z.laeuft ? '<rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/>' : '<path d="M4 2.5v11l9.5-5.5z"/>';
 }
 $("bewegung").addEventListener("click", () => {
   if (ruhig.matches) { // Bei reduzierter Bewegung: schrittweise
@@ -313,12 +315,15 @@ leinwand.addEventListener("keydown", ev => {
 });
 
 // Steuerung
-document.querySelectorAll("[data-skala-knopf]").forEach(k => k.addEventListener("click", () => {
-  z.skala = k.dataset.skalaKnopf;
-  document.querySelectorAll("[data-skala-knopf]").forEach(x => x.setAttribute("aria-pressed", String(x === k)));
+function skalaSetzen(wert) {
+  z.skala = wert;
+  document.querySelectorAll("[data-skala-knopf]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.skalaKnopf === wert)));
+  $("skala-auswahl").value = wert;
   skalaText();
   zeichne();
-}));
+}
+document.querySelectorAll("[data-skala-knopf]").forEach(k => k.addEventListener("click", () => skalaSetzen(k.dataset.skalaKnopf)));
+$("skala-auswahl").addEventListener("change", ev => skalaSetzen(ev.target.value));
 function skalaText() {
   $("skala-einheit").textContent = SKALEN[z.skala].einheit;
   $("skala-richtung").textContent = SKALEN[z.skala].richtung;
@@ -331,14 +336,6 @@ $("ebene").addEventListener("change", ev => {
   zeichne();
 });
 BEREICHE.forEach(b => {
-  const k = document.createElement("button");
-  k.type = "button";
-  k.className = "knopf";
-  k.textContent = b.name;
-  k.dataset.bereich = b.id;
-  k.style.setProperty("--ton", b.id === "visible" ? "linear-gradient(90deg,#784bf2,#34d9ea,#b2ed54,#ffe06a,#f96058)" : `hsl(${b.ton} 60% 62%)`);
-  k.addEventListener("click", () => setze(b.punkt));
-  $("bereiche").append(k);
   $("bereich-auswahl").add(new Option(b.name, b.id));
 });
 $("bereich-auswahl").addEventListener("change", ev => setze(BEREICHE.find(b => b.id === ev.target.value).punkt));
@@ -453,12 +450,27 @@ MYTHEN.forEach(([satz, antwort], i) => {
   $("mythen").append(karte);
 });
 
+// Helden auf einen Bildschirm einpassen (breit: Szene links, Text rechts)
+const breit = matchMedia("(min-width: 1001px)");
+function heldEinpassen() {
+  const held = document.querySelector(".held");
+  if (!breit.matches) { held.style.removeProperty("--bild-b"); return; }
+  const bild = $("szene-bild");
+  const oben = bild.getBoundingClientRect().top + scrollY;
+  const spalte = held.clientWidth;
+  let hoehe = Math.max(240, Math.min(480, innerHeight - oben - 24));
+  let breite = hoehe * 16 / 9;
+  if (breite > spalte * .6) breite = spalte * .6;
+  held.style.setProperty("--bild-b", Math.round(breite) + "px");
+}
+
 // Start ---------------------------------------------------------------------------------------
-new ResizeObserver(() => { bandSchluessel = ""; zeichne(); if (!quizBand.hidden) quizZeichnen(); zeichnePrisma($("prisma"), Number($("farbe").value), 1); }).observe(document.body);
+new ResizeObserver(() => { bandSchluessel = ""; zeichne(); heldEinpassen(); if (!quizBand.hidden) quizZeichnen(); zeichnePrisma($("prisma"), Number($("farbe").value), 1); }).observe(document.body);
 skalaText();
 bewegungKnopf();
 aktualisieren();
 zeichnePrisma($("prisma"), 550, 1);
 frageZeigen();
 starte();
-document.fonts?.ready.then(() => { bandSchluessel = ""; zeichne(); quizZeichnen(); });
+heldEinpassen();
+document.fonts?.ready.then(() => { bandSchluessel = ""; zeichne(); heldEinpassen(); quizZeichnen(); });

@@ -220,8 +220,8 @@ function bildWellenlaenge(p, breite) {
 
 function zeichneWelle(ctx, x0, y0, w, h, { p, versatz, farbe }) {
   const L = bildWellenlaenge(p, w);
-  const mitte = y0 + h * .58;
-  const A = h * .3;
+  const mitte = y0 + h * .6;
+  const A = h * .28;
   const phi = versatz; // in Pixeln entlang der Achse
 
   // Messraster
@@ -298,7 +298,7 @@ function zeichneKlammer(ctx, x0, y0, w, { L, mitte, A, phi }, cursorX, text) {
   }
   const frac = ((cursorX - L / 2 - basis) / L) % 1;
   const sicht = L > w * .5 ? 1 : Math.max(.3, Math.min(1, Math.sin(Math.PI * ((frac + 1) % 1)) * 3));
-  const oben = y0 + 18;
+  const oben = y0 + 22;
   ctx.save();
   ctx.globalAlpha = Math.max(0, sicht);
   ctx.strokeStyle = "rgba(235,240,255,.85)";
@@ -308,7 +308,7 @@ function zeichneKlammer(ctx, x0, y0, w, { L, mitte, A, phi }, cursorX, text) {
   ctx.setLineDash([]);
   ctx.beginPath(); ctx.moveTo(a, oben); ctx.lineTo(b, oben); ctx.stroke();
   [a, b].forEach(xx => { ctx.beginPath(); ctx.moveTo(xx, oben - 5); ctx.lineTo(xx, oben + 5); ctx.stroke(); });
-  ctx.font = 'italic 20px "Instrument Serif", serif';
+  ctx.font = 'italic 18px "Instrument Serif", serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
   ctx.fillStyle = "#eef2ff";

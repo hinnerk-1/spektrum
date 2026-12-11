@@ -17,22 +17,17 @@
 </head>
 <body>
   <main>
-    <header class="kopf spalte">
-      <p class="kicker">Physik · Elektromagnetische Wellen</p>
-      <h1>Das <em>Spektrum</em></h1>
-      <p class="lead">Radio, Licht und Röntgen sind dieselbe Art von Welle. Zieh über das Band und sieh zu, wie die Wellenberge zusammenrücken.</p>
-    </header>
-
     <section class="held spalte" aria-label="Elektromagnetisches Spektrum">
+      <header class="kopf">
+        <div>
+          <p class="kicker">Physik · Elektromagnetische Wellen</p>
+          <h1>Das <em>Spektrum</em></h1>
+        </div>
+        <p class="lead">Radio, Licht und Röntgen sind dieselbe Art von Welle. Zieh über das Band.</p>
+      </header>
+
       <canvas id="instrument" class="instrument" tabindex="0" role="slider" aria-label="Stelle im Spektrum, mit Pfeiltasten verschieben" aria-valuemin="3" aria-valuemax="21"></canvas>
       <p class="skala-zeile"><span id="skala-einheit">Wellenlänge in Metern</span><span id="skala-richtung">← länger · kürzer →</span></p>
-
-      <dl class="ablesung" aria-live="polite">
-        <div><dt>Bereich</dt><dd id="wert-bereich"></dd></div>
-        <div data-skala="wavelength"><dt>Wellenlänge <i>λ</i></dt><dd id="wert-wellenlaenge"></dd></div>
-        <div data-skala="frequency"><dt>Frequenz <i>f</i></dt><dd id="wert-frequenz"></dd></div>
-        <div data-skala="energy"><dt>Energie je Photon</dt><dd id="wert-energie"></dd></div>
-      </dl>
 
       <div class="steuerung">
         <div class="segmente" role="group" aria-label="Skala">
@@ -40,22 +35,42 @@
           <button type="button" class="knopf" data-skala-knopf="frequency" aria-pressed="false">Frequenz</button>
           <button type="button" class="knopf" data-skala-knopf="energy" aria-pressed="false">Energie</button>
         </div>
-        <div class="steuerung-rechts">
-          <label class="auswahl"><span class="unsichtbar">Hervorheben</span>
-            <select id="ebene">
-              <option value="spectrum">Zeige: Bereiche</option>
-              <option value="ion">Zeige: ionisierend</option>
-              <option value="air">Zeige: Atmosphäre</option>
-            </select>
-          </label>
-          <button type="button" class="knopf" id="bewegung" aria-pressed="true">Pause</button>
-        </div>
+        <label class="auswahl skala-auswahl"><span class="unsichtbar">Skala</span>
+          <select id="skala-auswahl">
+            <option value="wavelength">Skala: λ</option>
+            <option value="frequency">Skala: f</option>
+            <option value="energy">Skala: E</option>
+          </select>
+        </label>
+        <label class="auswahl ebene-auswahl"><span class="unsichtbar">Hervorheben</span>
+          <select id="ebene">
+            <option value="spectrum">Zeige: Bereiche</option>
+            <option value="ion">Zeige: ionisierend</option>
+            <option value="air">Zeige: Atmosphäre</option>
+          </select>
+        </label>
+        <button type="button" class="knopf" id="bewegung" aria-pressed="true" aria-label="Welle anhalten"><svg viewBox="0 0 16 16" aria-hidden="true" class="symbol"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg><span class="knopf-text">Pause</span></button>
       </div>
-      <p class="ebene-hinweis" id="ebene-hinweis" hidden></p>
 
-      <div class="bereiche" id="bereiche" role="group" aria-label="Spektralbereich wählen"></div>
-      <label class="auswahl bereich-auswahl"><span class="unsichtbar">Spektralbereich wählen</span><select id="bereich-auswahl"></select></label>
+      <figure class="szene-bild" id="szene-bild" aria-hidden="true"></figure>
+      <div class="szene-text">
+        <div aria-live="polite">
+          <p class="kicker szene-kicker" id="szene-kicker"></p>
+          <h2 id="szene-titel"></h2>
+          <p class="szene-satz" id="szene-satz"></p>
+          <p class="szene-mass" id="szene-mass"></p>
+        </div>
+        <dl class="ablesung">
+          <div data-skala="wavelength"><dt>Wellenlänge <i>λ</i></dt><dd id="wert-wellenlaenge"></dd></div>
+          <div data-skala="frequency"><dt>Frequenz <i>f</i></dt><dd id="wert-frequenz"></dd></div>
+          <div data-skala="energy"><dt>Energie <i>E</i></dt><dd id="wert-energie"></dd></div>
+        </dl>
+        <p class="ebene-hinweis" id="ebene-hinweis" hidden></p>
+      </div>
+    </section>
 
+    <section class="werkzeug spalte" aria-label="Bereich wählen und Zehnerpotenzen">
+      <label class="auswahl bereich-auswahl"><span class="kicker">Bereich direkt wählen</span><select id="bereich-auswahl"></select></label>
       <details class="hilfe">
         <summary>Zehnerpotenzen lesen</summary>
         <div class="hilfe-inhalt">
@@ -70,16 +85,6 @@
           <p>Im Vakuum gilt λ = c / f und E = h · f. Je kürzer die Welle, desto höher Frequenz und Energie.</p>
         </div>
       </details>
-    </section>
-
-    <section class="szene spalte" aria-labelledby="szene-titel">
-      <figure class="szene-bild" id="szene-bild" aria-hidden="true"></figure>
-      <div class="szene-text" aria-live="polite">
-        <p class="kicker" id="szene-kicker">Im Alltag</p>
-        <h2 id="szene-titel"></h2>
-        <p id="szene-satz"></p>
-        <p class="szene-mass" id="szene-mass"></p>
-      </div>
     </section>
 
     <section class="abschnitt spalte prisma" aria-labelledby="prisma-titel">
