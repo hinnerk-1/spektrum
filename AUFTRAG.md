@@ -12,12 +12,21 @@ Grundlage sind [Projektprompt](https://github.com/hinnerk-1/nw-lernseiten/blob/m
 
 ## Stand
 
-Statische Seite aus HTML, CSS und JavaScript. GitHub Pages veröffentlicht die Dateien aus dem Stamm von `main`. Die Lernseite ist unter <https://hinnerk-1.github.io/spektrum/> erreichbar.
+Statische Seite aus HTML, CSS und JavaScript ohne Build. GitHub Pages veröffentlicht die Dateien aus dem Stamm von `main`. Die Lernseite ist unter <https://hinnerk-1.github.io/spektrum/> erreichbar.
+
+Umbau 11.12.2026 (Branch `claude/umbau`) als dunkles Optiklabor mit einem leuchtenden Band:
+- Kein Website-Kopf mehr. Auf Kicker, Titel und Satz folgt das Instrument (`#instrument`, eine Leinwand) als Held: Welle mit Leuchtspur und schräg gezeichnetem Magnetfeld, darunter das Band von Radio bis Gamma (logarithmisch, Falschfarben mit Körnung und Gitterrillen, nur sichtbares Licht in echten Farben), Ablesestrich mit Griff, Skala umschaltbar (λ, f, E) und Alltagsgrößen bei der Wellenlänge.
+- Die Welle läuft bei jeder Wellenlänge gleich schnell (c ist für alle gleich). Pause/Abspielen; bei „Bewegung reduzieren“ geht es schrittweise.
+- Darunter folgen die Ablesung (Bereich, λ, f, E), die Steuerung (Skala, „Zeige:“ Bereiche, ionisierend oder Atmosphäre) und die Bereichswahl (ab 1000 px Knöpfe, darunter Auswahlmenü).
+- Alltagsszenen als SVG mit Emaille-Schild (`szenen.js`): Funkmast und Handy, Mikrowelle, Wärmebildkamera, Regenbogen, Sonnencreme, Röntgenbild, Strahlentherapie.
+- Abschnitte: Prisma (Farbregler koppelt an das Band), Versuch „Welche Welle kommt zuerst an?“, Üben (Antwort im Band antippen, Tastatur: Pfeile und Eingabetaste, dazu zwei Auswahlfragen), Stolpersteine als Zitatkarten mit Aufdecken und Erklärbild.
+- Schriften: Instrument Serif, Instrument Sans und DM Mono.
+
+Offen: Szenen bei Bedarf weiter verfeinern (Hand im Röntgenbild). Den Branch nach Freigabe in `main` übernehmen.
 
 ## Geprüft
 
-Bedienpfade in Chromium und in WebKit bei 390 px. Bildschirmfotos in WebKit bei 390 px, 820 × 1180 und 1180 × 820. Für die Weiterarbeit pro Assistent einen getrennten Worktree und einen Aufgabenbranch verwenden, siehe `AGENTS.md`.
-
+Bildschirmfotos in Chrome (ohne Kopf) bei 390 × 844, 820 × 1180 und 1180 × 820, jeweils als ganze Seite, mit gewähltem Bereich (alle sieben Szenen), den Ebenen „ionisierend“ und „Atmosphäre“, der Energieskala, einer Übungsantwort im Band und aufgedeckten Stolpersteinen. Die Seite meldete keine Fehler. Für die Weiterarbeit pro Assistent einen getrennten Worktree und einen Aufgabenbranch verwenden, siehe `AGENTS.md`.
 ## Interaktiver Versuch
 
 Welche Welle kommt zuerst an? Zwei Signale starten gleichzeitig im Vakuum. Wähle eine Frequenz für B und beobachte die Spitzen der beiden Signale. Die Zeitleiste lässt sich anhalten oder direkt verschieben. Bei reduzierter Bewegung schaltet der Startknopf schrittweise weiter.

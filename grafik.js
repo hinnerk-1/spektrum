@@ -1,317 +1,403 @@
 "use strict";
 
-const plotColors={
-  radio:"#7898c7", microwave:"#6ab8c7", infrared:"#dc8f76", visible:"#f5f18e",
-  ultraviolet:"#a097e5", xray:"#91aee7", gamma:"#d9a1d2"
-};
+// Physik und Daten ------------------------------------------------------------
+const LICHT = 299792458;          // m/s
+const PLANCK_EV = 4.135667696e-15; // eV·s
+const P_MIN = 3, P_MAX = 21;       // Zehnerpotenzen der Frequenz (Hz)
+const fAt = p => 10 ** p;
+const lambdaAt = p => LICHT / fAt(p);
+const pAtLambda = l => Math.log10(LICHT / l);
+const pAtEnergy = e => Math.log10(e / PLANCK_EV);
+
+// Farbton (hue) für gedämpfte Falschfarben; sichtbares Licht bekommt echte Farben.
+const BEREICHE = [
+  { id: "radio", name: "Radiowellen", kurz: "Radio", klein: "Radio", start: 3, punkt: 8, ton: 204 },
+  { id: "microwave", name: "Mikrowellen", kurz: "Mikrowellen", klein: "Mikro", start: Math.log10(3e8), punkt: Math.log10(2.45e9), ton: 168 },
+  { id: "infrared", name: "Infrarot", kurz: "Infrarot", klein: "IR", start: Math.log10(3e11), punkt: pAtLambda(10e-6), ton: 14 },
+  { id: "visible", name: "Sichtbares Licht", kurz: "Licht", klein: "", start: pAtLambda(750e-9), punkt: pAtLambda(550e-9), ton: 60 },
+  { id: "ultraviolet", name: "Ultraviolett", kurz: "UV", klein: "UV", start: pAtLambda(380e-9), punkt: pAtLambda(320e-9), ton: 272 },
+  { id: "xray", name: "Röntgenstrahlung", kurz: "Röntgen", klein: "Rö", start: pAtLambda(10e-9), punkt: pAtLambda(.05e-9), ton: 214 },
+  { id: "gamma", name: "Gammastrahlung", kurz: "Gamma", klein: "γ", start: pAtLambda(.01e-9), punkt: pAtLambda(.001e-9), ton: 326 }
+];
+const bereichBei = p => BEREICHE.findLast(b => p >= b.start) || BEREICHE[0];
+const bereichEnde = i => BEREICHE[i + 1]?.start ?? P_MAX;
+
+// Grobe Durchlassfenster der Atmosphäre (Zehnerpotenzen der Frequenz, Durchlässigkeit 0–1)
+const FENSTER = [
+  [pAtLambda(20), pAtLambda(1e-2), .95],          // Radiofenster ≈ 1 cm bis 20 m
+  [pAtLambda(1e-2), pAtLambda(1e-3), .35],
+  [pAtLambda(14e-6), pAtLambda(8e-6), .7],        // Infrarotfenster 8–14 µm
+  [pAtLambda(5e-6), pAtLambda(3e-6), .55],        // 3–5 µm
+  [pAtLambda(2.4e-6), pAtLambda(1e-6), .6],
+  [pAtLambda(1e-6), pAtLambda(310e-9), .97]       // Licht und nahes UV
+];
+const IONISIEREND_AB = pAtEnergy(10); // Beispielgrenze 10 eV
 
 function lightColor(nm) {
-  const anchors=[[380,"#784bf2"],[430,"#6657ff"],[460,"#397fff"],[490,"#34d9ea"],[520,"#44dc78"],
-    [565,"#b2ed54"],[585,"#ffe06a"],[615,"#ff9b52"],[650,"#f96058"],[750,"#bd4a61"]];
-  const upper=anchors.findIndex(([limit])=>limit>=nm);
-  if(upper<=0) return anchors[upper===0 ? 0 : anchors.length-1][1];
-  const [a,low]=anchors[upper-1];
-  const [b,high]=anchors[upper];
-  const fraction=(nm-a)/(b-a);
-  const channels=[1,3,5].map(offset=>{
-    const from=parseInt(low.slice(offset,offset+2),16);
-    const to=parseInt(high.slice(offset,offset+2),16);
-    return Math.round(from+(to-from)*fraction);
-  });
-  return "rgb("+channels.join(",")+")";
+  const anchors = [[380, "#784bf2"], [430, "#6657ff"], [460, "#397fff"], [490, "#34d9ea"], [520, "#44dc78"],
+    [565, "#b2ed54"], [585, "#ffe06a"], [615, "#ff9b52"], [650, "#f96058"], [750, "#bd4a61"]];
+  const upper = anchors.findIndex(([limit]) => limit >= nm);
+  if (upper <= 0) return anchors[upper === 0 ? 0 : anchors.length - 1][1];
+  const [a, low] = anchors[upper - 1];
+  const [b, high] = anchors[upper];
+  const t = (nm - a) / (b - a);
+  const ch = [1, 3, 5].map(o => Math.round(parseInt(low.slice(o, o + 2), 16) * (1 - t) + parseInt(high.slice(o, o + 2), 16) * t));
+  return "rgb(" + ch.join(",") + ")";
 }
 
-function drawWave(canvas, position, color, degrees, phase) {
+// Farbe einer Stelle: sichtbar = echte Farbe, sonst Falschfarbe
+function farbeBei(p, hell = false) {
+  const b = bereichBei(p);
+  if (b.id === "visible") return lightColor(lambdaAt(p) * 1e9);
+  return hell ? `hsl(${b.ton} 70% 72%)` : `hsl(${b.ton} 26% 30%)`;
+}
+
+// Leinwand an Größe und Pixeldichte anpassen
+function passend(canvas, hoehe) {
+  const breite = canvas.clientWidth;
+  if (hoehe) canvas.style.height = hoehe + "px";
+  const h = hoehe || canvas.clientHeight;
+  const r = Math.min(3, devicePixelRatio || 1);
+  if (canvas.width !== Math.round(breite * r) || canvas.height !== Math.round(h * r)) {
+    canvas.width = Math.round(breite * r);
+    canvas.height = Math.round(h * r);
+  }
   const ctx = canvas.getContext("2d");
-  const {width, height} = canvas.getBoundingClientRect();
-  const ratio = Math.min(3, devicePixelRatio);
-  canvas.width = Math.round(width * ratio);
-  canvas.height = Math.round(height * ratio);
-  ctx.scale(ratio, ratio);
-  const angle = degrees * Math.PI / 180;
-  const amplitude = height * .32;
-  const middle = height * .56;
-  const margin = amplitude * .53;
-  const span = width - 2 * margin;
-  const cycles = 2.5 + 5 * ((position - 3) / 18) ** 1.5;
-  const period = span / cycles;
-  const orange = "#ffc08f";
-
-  // Zwei senkrechte Feldachsen, gemeinsam um die Ausbreitungsachse gedreht.
-  function project(x, magnetic) {
-    const field = amplitude * Math.sin(2 * Math.PI * (x / period - phase));
-    const rotation = angle + (magnetic ? Math.PI/2 : 0);
-    return [margin + x + field * Math.sin(rotation) * Math.min(.48, period * .14 / amplitude),
-            middle - field * Math.cos(rotation)];
-  }
-  function line(a, b, ink, weight=1) {
-    ctx.beginPath();
-    ctx.moveTo(...a);
-    ctx.lineTo(...b);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = weight;
-    ctx.stroke();
-  }
-  for (let x=margin; x<=width-margin; x+=span/18) {
-    line([x,32],[x,height-8],"#253046");
-  }
-  line([margin,middle],[width-margin,middle],"#8698b7");
-  for (const magnetic of [true,false]) {
-    const ink = magnetic ? orange : color;
-    ctx.globalAlpha = .32;
-    for (let x=0; x<span; x+=period/24) {
-      line([margin+x,middle],project(x,magnetic),ink);
-    }
-    ctx.globalAlpha = 1;
-    ctx.beginPath();
-    for (let x=0; x<=span; x+=.5) ctx.lineTo(...project(x,magnetic));
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.4;
-    ctx.shadowColor = ink;
-    ctx.shadowBlur = 9;
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-  }
-  const first = project(period * (.25 + phase),false);
-  const second = project(period * (1.25 + phase),false);
-  for (const crest of [first,second]) {
-    line([crest[0],22],crest,"#b7c8df");
-    line([crest[0],17],[crest[0],26],"#e3efff",2);
-  }
-  line([first[0],21],[second[0],21],"#e3efff");
-  ctx.font = "600 15px system-ui";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#f3f6ff";
-  ctx.fillText("λ",(first[0]+second[0])/2,15);
+  ctx.setTransform(r, 0, 0, r, 0, 0);
+  return { ctx, w: breite, h };
 }
 
-function drawBand(canvas, areas, layer, position, lambdaAt) {
-  const ctx=canvas.getContext("2d");
-  const w=canvas.width;
-  const h=canvas.height;
-  const px=exponent=>(exponent-3)*w/18;
-  ctx.fillStyle="#151d2b";
-  ctx.fillRect(0,0,w,h);
-  if(layer==="ion") {
-    const threshold=Math.log10(10/4.135667696e-15);
-    ctx.fillStyle="#416f90";
-    ctx.fillRect(0,0,px(threshold),h);
-    ctx.fillStyle="#aa5579";
-    ctx.fillRect(px(threshold),0,w-px(threshold),h);
-  } else if (layer==="air") {
-    const passes=[[6,7.35,.48],[7.35,10.05,.94],[10.05,11.02,.52],[11.3,11.85,.33],
-      [12.6,12.88,.59],[13.17,13.53,.62],[13.84,14.04,.55],[14.25,14.5,.51],[14.55,14.98,.96]];
-    ctx.fillStyle="#253045";
-    ctx.fillRect(0,0,w,h);
-    for(const [from,to,alpha] of passes) {
-      const strip=ctx.createLinearGradient(px(from),0,px(to),0);
-      strip.addColorStop(0,"#253045");
-      strip.addColorStop(.16,"rgba(127,221,210,"+alpha+")");
-      strip.addColorStop(.84,"rgba(127,221,210,"+alpha+")");
-      strip.addColorStop(1,"#253045");
-      ctx.fillStyle=strip;
-      ctx.fillRect(px(from),0,px(to)-px(from)+1,h);
-    }
-  } else {
-    areas.forEach((area,index)=>{
-      const from=px(area.start);
-      const to=px(areas[index+1]?.start ?? 21);
-      const gradient=ctx.createLinearGradient(0,0,0,h);
-      gradient.addColorStop(0,plotColors[area.id]);
-      gradient.addColorStop(1,"#28334e");
-      ctx.fillStyle=gradient;
-      ctx.fillRect(from,0,to-from+1,h);
-      if(area.id==="visible") {
-        for(let x=from;x<to;x+=.6) {
-          ctx.fillStyle=lightColor(lambdaAt(3+x/w*18)*1e9);
-          ctx.fillRect(x,0,1.2,h);
-        }
-      }
-    });
+// Körnung (einmal erzeugt)
+const KORN = (() => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 160;
+  const x = c.getContext("2d");
+  const img = x.createImageData(160, 160);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.random() * 255;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
   }
-  ctx.lineWidth=1;
-  ctx.strokeStyle="#10152490";
-  areas.slice(1).forEach(area=>{
-    const x=px(area.start);
-    ctx.beginPath();
-    ctx.moveTo(x,0);
-    ctx.lineTo(x,h);
-    ctx.stroke();
-  });
-  const x=px(position);
-  const glow=ctx.createLinearGradient(x-14,0,x+14,0);
-  glow.addColorStop(0,"#ffffff00");
-  glow.addColorStop(.5,"#ffffff6b");
-  glow.addColorStop(1,"#ffffff00");
-  ctx.fillStyle=glow;
-  ctx.fillRect(x-14,0,28,h);
-}
+  x.putImageData(img, 0, 0);
+  return c;
+})();
 
-function drawPrism(canvas, wavelength, progress) {
-  const ctx=canvas.getContext("2d");
-  const w=canvas.width;
-  const h=canvas.height;
-  ctx.fillStyle="#101727";
-  ctx.fillRect(0,0,w,h);
-  ctx.strokeStyle="#31405b";
-  ctx.lineWidth=1;
-  for(let x=0;x<w;x+=21) {
-    ctx.beginPath();
-    ctx.moveTo(x,0);
-    ctx.lineTo(x,h);
-    ctx.stroke();
-  }
-  for(let y=0;y<h;y+=21) {
-    ctx.beginPath();
-    ctx.moveTo(0,y);
-    ctx.lineTo(w,y);
-    ctx.stroke();
-  }
-  function ray(x1,y1,x2,y2,color,width,blur) {
-    ctx.beginPath();
-    ctx.moveTo(x1,y1);
-    ctx.lineTo(x2,y2);
-    ctx.strokeStyle=color;
-    ctx.lineWidth=width;
-    ctx.shadowColor=color;
-    ctx.shadowBlur=blur;
-    ctx.stroke();
-    ctx.shadowBlur=0;
-  }
-  const glass=ctx.createLinearGradient(190,40,360,195);
-  glass.addColorStop(0,"#768db76b");
-  glass.addColorStop(.6,"#3d60835b");
-  glass.addColorStop(1,"#9f81b77d");
+// Das Band ---------------------------------------------------------------------
+// Zeichnet das Spektralband in den Bereich (x, y, w, h). Wird zwischengespeichert.
+function zeichneBand(ctx, x, y, w, h, { ebene, aktiv }) {
+  const px = p => x + (p - P_MIN) / (P_MAX - P_MIN) * w;
+  const r = Math.min(14, h / 4);
+  ctx.save();
   ctx.beginPath();
-  ctx.moveTo(275,28);
-  ctx.lineTo(367,188);
-  ctx.lineTo(181,188);
-  ctx.closePath();
-  ctx.fillStyle=glass;
-  ctx.fill();
-  ctx.strokeStyle="#a5bbd5";
-  ctx.lineWidth=2;
+  ctx.roundRect(x, y, w, h, r);
+  ctx.clip();
+
+  // Spalte für Spalte: Falschfarben mit weichen Übergängen
+  const schritt = .5;
+  for (let sx = 0; sx < w; sx += schritt) {
+    const p = P_MIN + (sx / w) * (P_MAX - P_MIN);
+    const b = bereichBei(p);
+    let farbe;
+    if (b.id === "visible") {
+      farbe = lightColor(lambdaAt(p) * 1e9);
+    } else {
+      const an = b.id === aktiv;
+      farbe = `hsl(${b.ton} ${an ? 34 : 24}% ${an ? 33 : 24}%)`;
+    }
+    ctx.fillStyle = farbe;
+    ctx.fillRect(x + sx, y, schritt + .6, h);
+  }
+  // Übergänge weich zeichnen
+  BEREICHE.slice(1).forEach(b => {
+    if (b.id === "visible" || b.id === "ultraviolet") return;
+    const bx = px(b.start);
+    const g = ctx.createLinearGradient(bx - 10, 0, bx + 10, 0);
+    g.addColorStop(0, "rgba(8,10,18,0)");
+    g.addColorStop(.5, "rgba(8,10,18,.35)");
+    g.addColorStop(1, "rgba(8,10,18,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(bx - 10, y, 20, h);
+  });
+
+  // Film-Körnung und feine Rillen wie ein Beugungsgitter
+  ctx.globalAlpha = .12;
+  ctx.globalCompositeOperation = "overlay";
+  ctx.fillStyle = ctx.createPattern(KORN, "repeat");
+  ctx.fillRect(x, y, w, h);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = .07;
+  ctx.fillStyle = "#000";
+  for (let sx = 0; sx < w; sx += 3) ctx.fillRect(x + sx, y, 1, h);
+  ctx.globalAlpha = 1;
+
+  // Ebenen
+  if (ebene === "ion") {
+    const gx = px(IONISIEREND_AB);
+    ctx.fillStyle = "rgba(6,8,15,.42)";
+    ctx.fillRect(x, y, gx - x, h);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(gx, y, x + w - gx, h);
+    ctx.clip();
+    ctx.strokeStyle = "rgba(255,170,200,.42)";
+    ctx.lineWidth = 2;
+    for (let sx = gx - h; sx < x + w; sx += 9) {
+      ctx.beginPath(); ctx.moveTo(sx, y + h); ctx.lineTo(sx + h, y); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = "rgba(255,255,255,.9)";
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); ctx.stroke();
+    ctx.setLineDash([]);
+  } else if (ebene === "air") {
+    // Blockiert: dunkler Nebel. Fenster bleiben hell.
+    ctx.fillStyle = "rgba(6,8,15,.78)";
+    ctx.fillRect(x, y, w, h);
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    FENSTER.forEach(([a, b, d]) => {
+      const ax = px(a), bx = px(b);
+      const g = ctx.createLinearGradient(ax, 0, bx, 0);
+      g.addColorStop(0, "rgba(0,0,0,0)");
+      g.addColorStop(.15, `rgba(0,0,0,${d})`);
+      g.addColorStop(.85, `rgba(0,0,0,${d})`);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(ax - 2, y, bx - ax + 4, h);
+    });
+    ctx.restore();
+  }
+
+  // Glas: oben Glanz, unten Schatten
+  const glas = ctx.createLinearGradient(0, y, 0, y + h);
+  glas.addColorStop(0, "rgba(255,255,255,.16)");
+  glas.addColorStop(.1, "rgba(255,255,255,.04)");
+  glas.addColorStop(.55, "rgba(0,0,0,0)");
+  glas.addColorStop(1, "rgba(0,0,0,.42)");
+  ctx.fillStyle = glas;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+
+  // Leuchten nur am sichtbaren Licht
+  const va = px(BEREICHE[3].start), vb = px(BEREICHE[4].start);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const halo = ctx.createRadialGradient((va + vb) / 2, y + h / 2, 2, (va + vb) / 2, y + h / 2, h * 1.1);
+  halo.addColorStop(0, "rgba(255,240,200,.22)");
+  halo.addColorStop(1, "rgba(255,240,200,0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect((va + vb) / 2 - h * 1.2, y - h * .6, h * 2.4, h * 2.2);
+  ctx.restore();
+
+  // Rand
+  ctx.strokeStyle = "rgba(190,205,240,.22)";
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(x + .5, y + .5, w - 1, h - 1, r); ctx.stroke();
+
+  // Beschriftung im Band
+  const gross = w > 700;
+  ctx.font = `500 ${gross ? 12 : 10}px "DM Mono", monospace`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  BEREICHE.forEach((b, i) => {
+    if (b.id === "visible") return;
+    const a = px(b.start), e = px(bereichEnde(i));
+    const platz = e - a - 8;
+    let text = b.kurz.toUpperCase();
+    if (ctx.measureText(text).width > platz) text = b.klein === "γ" ? "γ" : b.klein.toUpperCase();
+    if (!text || ctx.measureText(text).width > platz) return;
+    ctx.fillStyle = b.id === aktiv ? "rgba(255,255,255,.96)" : "rgba(232,238,250,.78)";
+    ctx.fillText(text, (a + e) / 2, y + h - (gross ? 18 : 13));
+  });
+}
+
+// Welle --------------------------------------------------------------------------
+// Bildschirm-Wellenlänge: logarithmisch von lang (Radio) bis kurz (Gamma)
+function bildWellenlaenge(p, breite) {
+  const lmax = Math.min(breite * .62, 720), lmin = breite < 600 ? 6 : 8;
+  return lmax * (lmin / lmax) ** (((p - P_MIN) / (P_MAX - P_MIN)) ** 1.7);
+}
+
+function zeichneWelle(ctx, x0, y0, w, h, { p, versatz, farbe }) {
+  const L = bildWellenlaenge(p, w);
+  const mitte = y0 + h * .58;
+  const A = h * .3;
+  const phi = versatz; // in Pixeln entlang der Achse
+
+  // Messraster
+  ctx.fillStyle = "rgba(170,190,235,.14)";
+  for (let gx = x0; gx <= x0 + w; gx += 24) for (let gy = y0 + 12; gy < y0 + h; gy += 24) ctx.fillRect(gx, gy, 1, 1);
+  ctx.strokeStyle = "rgba(170,190,235,.28)";
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x0, mitte); ctx.lineTo(x0 + w, mitte); ctx.stroke();
+
+  const feld = x => Math.sin(2 * Math.PI * (x - x0 - phi) / L);
+  const schritt = Math.max(.5, Math.min(2, L / 40));
+
+  // Magnetfeld in Schrägansicht (räumliche Tiefe), gedämpft
+  ctx.beginPath();
+  for (let x = x0; x <= x0 + w; x += schritt) {
+    const b = feld(x) * A * .62;
+    ctx.lineTo(x + b * .28, mitte + b * .34);
+  }
+  ctx.strokeStyle = "rgba(170,190,235,.30)";
+  ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  ray(16,92,238,92,"#e8f4ff",3,14);
-  ray(238,92,332,127,"#e8f4ff",2,9);
-  for(let i=0;i<38;i++) {
-    const nm=380+i*10;
-    const target=205-(nm-380)*.15;
-    ctx.globalAlpha=.68;
-    ray(332,127,332+280*progress,127+(target-127)*progress,lightColor(nm),2,3);
+  // feine Feldvektoren
+  if (L > 18) {
+    ctx.strokeStyle = farbe;
+    ctx.globalAlpha = .16;
+    for (let x = x0 + ((phi % (L / 12)) + L / 12) % (L / 12); x <= x0 + w; x += L / 12) {
+      ctx.beginPath(); ctx.moveTo(x, mitte); ctx.lineTo(x, mitte - feld(x) * A); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
-  ctx.globalAlpha=1;
-  const chosenY=205-(wavelength-380)*.15;
-  ray(332,127,332+280*progress,127+(chosenY-127)*progress,lightColor(wavelength),3,9);
-  ctx.fillStyle="#d7e4f6";
-  ctx.font="500 15px system-ui";
-  ctx.fillText("Weißes Licht",24,72);
-  if(progress>.9) ctx.fillText(wavelength+" nm",524,126);
+
+  // Elektrisches Feld: Leuchtspur
+  const pfad = new Path2D();
+  for (let x = x0; x <= x0 + w; x += schritt) pfad.lineTo(x, mitte - feld(x) * A);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.strokeStyle = farbe;
+  ctx.shadowColor = farbe;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.globalAlpha = .35; ctx.lineWidth = 7; ctx.shadowBlur = 26; ctx.stroke(pfad);
+  ctx.globalAlpha = 1; ctx.lineWidth = 2.4; ctx.shadowBlur = 10; ctx.stroke(pfad);
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,.75)";
+  ctx.lineWidth = .9;
+  ctx.stroke(pfad);
+
+  // Ränder ausblenden (Tiefe)
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  [[x0, x0 + 40, 1, 0], [x0 + w - 40, x0 + w, 0, 1]].forEach(([a, b, s, e]) => {
+    const g = ctx.createLinearGradient(a, 0, b, 0);
+    g.addColorStop(0, `rgba(0,0,0,${s})`);
+    g.addColorStop(1, `rgba(0,0,0,${e})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(a, y0, b - a, h);
+  });
+  ctx.restore();
+  return { L, mitte, A, phi };
 }
 
-function drawExample(canvas, id, label) {
-  const ctx=canvas.getContext("2d");
-  const w=canvas.width;
-  const h=canvas.height;
-  const color=plotColors[id];
-  const gradient=ctx.createRadialGradient(253,102,2,245,110,282);
-  gradient.addColorStop(0,"#304159");
-  gradient.addColorStop(1,"#11192a");
-  ctx.fillStyle=gradient;
-  ctx.fillRect(0,0,w,h);
-  ctx.fillStyle="#b6cee32b";
-  for(let x=12;x<w;x+=18) {
-    for(let y=12;y<h;y+=18) ctx.fillRect(x,y,1,1);
+// Klammer λ von Wellenberg zu Wellenberg, wandert mit der Welle
+function zeichneKlammer(ctx, x0, y0, w, { L, mitte, A, phi }, cursorX, text) {
+  // Wellenberge bei x = x0 + phi + L/4 + k·L
+  const basis = x0 + phi + L / 4;
+  let k = Math.floor((cursorX - L / 2 - basis) / L) + 1;
+  if (L > w * .5) k = Math.floor((x0 + w / 2 - L / 2 - basis) / L) + 1;
+  let a = basis + k * L, b = a + L;
+  if (L < 22) { // sehr kurze Welle: mehrere Wellenlängen zusammenfassen
+    const n = Math.ceil(60 / L);
+    b = a + n * L;
+    text = n + " λ";
   }
-  function line(points,stroke=color,width=3) {
-    ctx.beginPath();
-    ctx.moveTo(...points[0]);
-    points.slice(1).forEach(point=>ctx.lineTo(...point));
-    ctx.strokeStyle=stroke;
-    ctx.lineWidth=width;
-    ctx.lineJoin="round";
-    ctx.lineCap="round";
-    ctx.stroke();
+  const frac = ((cursorX - L / 2 - basis) / L) % 1;
+  const sicht = L > w * .5 ? 1 : Math.max(.3, Math.min(1, Math.sin(Math.PI * ((frac + 1) % 1)) * 3));
+  const oben = y0 + 18;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, sicht);
+  ctx.strokeStyle = "rgba(235,240,255,.85)";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 3]);
+  [a, b].forEach(xx => { ctx.beginPath(); ctx.moveTo(xx, oben); ctx.lineTo(xx, mitte - A); ctx.stroke(); });
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(a, oben); ctx.lineTo(b, oben); ctx.stroke();
+  [a, b].forEach(xx => { ctx.beginPath(); ctx.moveTo(xx, oben - 5); ctx.lineTo(xx, oben + 5); ctx.stroke(); });
+  ctx.font = 'italic 20px "Instrument Serif", serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "bottom";
+  ctx.fillStyle = "#eef2ff";
+  ctx.fillText(text, (a + b) / 2, oben - 4);
+  ctx.restore();
+}
+
+// Prisma -------------------------------------------------------------------------
+function zeichnePrisma(canvas, nm, fortschritt) {
+  const { ctx, w, h } = passend(canvas);
+  ctx.clearRect(0, 0, w, h);
+  const s = Math.min(w / 640, h / 280);
+  const ox = (w - 640 * s) / 2, oy = (h - 280 * s) / 2;
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.scale(s, s);
+  const P = [[330, 40], [240, 230], [420, 230]];
+  const ein = [252, 150], aus = [372, 168];
+
+  // Lichtschein auf dem Tisch
+  const tisch = ctx.createLinearGradient(0, 230, 0, 280);
+  tisch.addColorStop(0, "rgba(140,160,210,.10)");
+  tisch.addColorStop(1, "rgba(140,160,210,0)");
+  ctx.fillStyle = tisch;
+  ctx.fillRect(0, 230, 640, 50);
+
+  // weißer Strahl
+  const strahl = (a, b, farbe, breite, blur) => {
+    ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b);
+    ctx.strokeStyle = farbe; ctx.lineWidth = breite; ctx.shadowColor = farbe; ctx.shadowBlur = blur; ctx.stroke(); ctx.shadowBlur = 0;
+  };
+  ctx.globalCompositeOperation = "lighter";
+  strahl([10, 128], ein, "rgba(255,255,255,.95)", 4, 16);
+  strahl(ein, aus, "rgba(255,255,255,.35)", 5, 10);
+
+  // Fächer: Violett wird stärker abgelenkt als Rot
+  const t = fortschritt;
+  const winkelVon = l => -.02 + (750 - l) / 370 * .3;
+  ctx.globalCompositeOperation = "source-over";
+  for (let l = 380; l <= 750; l += 2) {
+    const wl = winkelVon(l), len = 250 * t;
+    ctx.globalAlpha = .55;
+    strahl(aus, [aus[0] + Math.cos(wl) * len, aus[1] + Math.sin(wl) * len], lightColor(l), 3, 0);
   }
-  function rect(x,y,width,height,fill,edge=color,radius=8) {
-    ctx.beginPath();
-    ctx.roundRect(x,y,width,height,radius);
-    ctx.fillStyle=fill;
-    ctx.fill();
-    ctx.strokeStyle=edge;
-    ctx.lineWidth=2;
-    ctx.stroke();
+  ctx.globalAlpha = 1;
+  const wk = winkelVon(nm);
+  const len = 258 * t;
+  ctx.globalCompositeOperation = "lighter";
+  strahl(aus, [aus[0] + Math.cos(wk) * len, aus[1] + Math.sin(wk) * len], lightColor(nm), 3, 16);
+  strahl(aus, [aus[0] + Math.cos(wk) * len, aus[1] + Math.sin(wk) * len], "rgba(255,255,255,.7)", 1, 0);
+  ctx.globalCompositeOperation = "source-over";
+
+  // Glaskörper
+  const glas = ctx.createLinearGradient(240, 40, 420, 230);
+  glas.addColorStop(0, "rgba(220,232,255,.28)");
+  glas.addColorStop(.5, "rgba(150,170,220,.10)");
+  glas.addColorStop(1, "rgba(220,232,255,.22)");
+  ctx.beginPath(); ctx.moveTo(...P[0]); ctx.lineTo(...P[1]); ctx.lineTo(...P[2]); ctx.closePath();
+  ctx.fillStyle = glas; ctx.fill();
+  ctx.strokeStyle = "rgba(230,238,255,.7)"; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(326, 52); ctx.lineTo(254, 206);
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 2; ctx.stroke();
+
+  // Beschriftung
+  ctx.font = '500 13px "DM Mono", monospace';
+  ctx.fillStyle = "#c9d3ea";
+  ctx.textAlign = "left";
+  ctx.fillText("weißes Licht", 18, 112);
+  if (t > .9) {
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#eef2ff";
+    const ty = aus[1] + Math.sin(wk) * 258;
+    ctx.fillText(nm + " nm", 636, Math.max(24, Math.min(274, ty + (wk > .13 ? 18 : -10))));
   }
-  function arc(x,y,r,start,end,stroke=color,width=3) {
-    ctx.beginPath();
-    ctx.arc(x,y,r,start,end);
-    ctx.strokeStyle=stroke;
-    ctx.lineWidth=width;
-    ctx.stroke();
-  }
-  const deep="#172639";
-  const pale="#dce8f8";
-  if(id==="radio") {
-    rect(120,103,257,72,deep);
-    line([[350,103],[316,35],[298,27]],pale);
-    rect(148,119,123,17,"#355d73",color,4);
-    for(let x=155;x<269;x+=10) line([[x,122],[x,129]],pale,1);
-    arc(324,138,20,0,Math.PI*2,pale);
-    arc(324,138,7,0,Math.PI*2);
-    for(let r=15;r<54;r+=12) arc(300,33,r,-2.62,-.54);
-  } else if(id==="microwave") {
-    rect(107,62,282,113,deep);
-    rect(124,76,174,79,"#284054");
-    rect(313,77,59,31,"#111c2a");
-    arc(342,130,13,0,Math.PI*2,pale);
-    arc(210,119,28,.2,Math.PI-.2);
-    for(let i=0;i<3;i++) {
-      const y=97+i*10;
-      line([[176,y],[185,y-4],[194,y+4],[203,y-4],[212,y]],pale,1);
-    }
-  } else if(id==="infrared") {
-    rect(144,54,213,122,deep);
-    rect(163,68,176,90,"#594c84");
-    const heat=ctx.createRadialGradient(250,109,3,250,109,74);
-    heat.addColorStop(0,"#fff4aa");
-    heat.addColorStop(.34,"#eeb357");
-    heat.addColorStop(.68,"#c55779");
-    heat.addColorStop(1,"#51498200");
-    ctx.fillStyle=heat;
-    ctx.fillRect(165,69,173,88);
-    line([[250,92],[250,132]],pale,1);
-    line([[230,112],[270,112]],pale,1);
-  } else if(id==="visible") {
-    for(let i=0;i<8;i++) arc(250,174,106-i*9,Math.PI,2*Math.PI,lightColor(650-i*37),7);
-    line([[115,161],[139,151],[149,156]],pale,3);
-    line([[352,155],[366,147],[386,159]],pale,3);
-  } else if(id==="ultraviolet") {
-    arc(155,74,28,0,Math.PI*2,"#f7d58d",4);
-    for(let i=0;i<8;i++){
-      const angle=i*Math.PI/4;
-      line([[155+Math.cos(angle)*36,74+Math.sin(angle)*36],[155+Math.cos(angle)*46,74+Math.sin(angle)*46]],"#f7d58d");
-    }
-    rect(235,68,89,101,"#514e78");
-    rect(254,44,52,24,color);
-    rect(249,100,61,40,"#e0daf6",pale,4);
-    ctx.fillStyle=deep;
-    ctx.font="700 18px system-ui";
-    ctx.fillText("UV",266,125);
-  } else if(id==="xray") {
-    rect(148,34,205,147,"#213959");
-    line([[251,166],[251,138],[239,117],[233,88],[222,64],[216,70],[219,93],[212,99],[200,90],[194,98],[205,123],[220,140],[222,166]],pale,5);
-    line([[241,114],[247,68],[255,52],[262,65],[261,101],[272,72],[283,64],[288,71],[280,109],[291,96],[300,96],[299,107],[283,138],[276,166]],pale,4);
-  } else {
-    line([[144,174],[144,139],[168,139],[168,84],[212,56],[246,56],[246,95],[218,95],[218,151]],pale,6);
-    rect(226,85,40,29,deep);
-    line([[249,115],[270,144],[292,158]],color,2);
-    line([[241,115],[247,146],[292,158]],color,2);
-    line([[155,174],[360,174]],pale,4);
-    rect(264,149,82,17,"#445377",pale,7);
-    arc(293,157,8,0,Math.PI*2,color,2);
-  }
-  ctx.font="600 15px system-ui";
-  ctx.fillStyle="#e9f2ff";
-  ctx.fillText(label,18,h-20);
+  ctx.restore();
+}
+
+// Kleines Antwort-Band für das Üben
+function zeichneMiniBand(canvas, { markiert, falsch }) {
+  const { ctx, w, h } = passend(canvas);
+  ctx.clearRect(0, 0, w, h);
+  zeichneBand(ctx, 0, 0, w, h, { ebene: "spectrum", aktiv: markiert });
+  const px = p => (p - P_MIN) / (P_MAX - P_MIN) * w;
+  [[markiert, "rgba(160,255,200,.95)"], [falsch, "rgba(255,150,150,.95)"]].forEach(([id, farbe]) => {
+    if (!id) return;
+    const i = BEREICHE.findIndex(b => b.id === id);
+    const a = px(BEREICHE[i].start), e = px(bereichEnde(i));
+    ctx.strokeStyle = farbe;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(Math.max(1.5, a + 1), 1.5, Math.max(8, e - a - 2), h - 3, 8); ctx.stroke();
+  });
 }

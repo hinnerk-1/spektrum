@@ -1,315 +1,464 @@
 "use strict";
 
-const lightSpeed=299792458;
-const planckEv=4.135667696e-15;
-const fAt=position=>10**position;
-const lambdaAt=position=>lightSpeed/fAt(position);
-const exponentAt=lambda=>Math.log10(lightSpeed/lambda);
-
-const areas = [
-  { id:"radio", name:"Radiowellen", start:3, point:8, title:"Radioempfang", text:"Eine Sendeantenne strahlt Radiowellen ab. Die Empfangsantenne wandelt einen kleinen Teil der Welle in ein elektrisches Signal um." },
-  { id:"microwave", name:"Mikrowellen", start:Math.log10(3e8), point:Math.log10(2.45e9), title:"Mikrowellenherd", text:"Im Herd nehmen vor allem Wassermoleküle Energie aus dem wechselnden elektrischen Feld der Mikrowellen auf. Dadurch erwärmt sich das Essen." },
-  { id:"infrared", name:"Infrarot", start:Math.log10(3e11), point:exponentAt(10e-6), title:"Wärmebildkamera", text:"Warme Körper senden Infrarotstrahlung aus. Die Kamera misst sie und zeigt die Messwerte in sichtbaren Falschfarben." },
-  { id:"visible", name:"Sichtbares Licht", start:exponentAt(750e-9), point:exponentAt(550e-9), title:"Regenbogen", text:"Wassertropfen lenken Licht je nach Wellenlänge unterschiedlich stark ab. Deshalb sehen wir verschiedene Farben im Bogen." },
-  { id:"ultraviolet", name:"Ultraviolett", start:exponentAt(380e-9), point:exponentAt(320e-9), title:"Sonne und UV", text:"Ein Teil der ultravioletten Strahlung der Sonne erreicht die Haut. Sie ist unsichtbar und kann unter anderem Sonnenbrand verursachen." },
-  { id:"xray", name:"Röntgenstrahlung", start:exponentAt(10e-9), point:exponentAt(.05e-9), title:"Röntgenaufnahme", text:"Knochen schwächen Röntgenstrahlung stärker ab als viele weiche Gewebe. Auf der Aufnahme werden diese Unterschiede sichtbar." },
-  { id:"gamma", name:"Gammastrahlung", start:exponentAt(.01e-9), point:exponentAt(.001e-9), title:"Strahlentherapie", text:"Bei manchen Verfahren werden energiereiche Gammaquanten gezielt auf Tumorgewebe gerichtet. In der Medizin kommen je nach Verfahren auch andere Strahlungsarten zum Einsatz." }
-];
-
-const scales = {
-  wavelength:{unit:"Meter (m)",value:lambdaAt,short:"m",ticks:[4,1,-2,-5,-8,-11],position:power=>exponentAt(10**power)},
-  frequency:{unit:"Hertz (Hz)",value:fAt,short:"Hz",ticks:[3,6,9,12,15,18,21],position:power=>power},
-  energy:{unit:"Elektronenvolt (eV)",value:position=>planckEv*fAt(position),short:"eV",ticks:[-10,-7,-4,-1,2,5],position:power=>Math.log10(10**power/planckEv)}
+// Texte -----------------------------------------------------------------------------
+const ALLTAG = {
+  radio: { titel: "Funkmast und Handy", satz: "Ein Sendemast strahlt Radiowellen ab. Die Antenne im Handy oder Radio fängt einen winzigen Teil davon auf und macht daraus Musik, Sprache oder Daten." },
+  microwave: { titel: "Mikrowellenherd", satz: "Im Herd schwingt das elektrische Feld milliardenfach pro Sekunde hin und her. Wassermoleküle im Essen nehmen dabei Energie auf – der Tee wird warm." },
+  infrared: { titel: "Wärmebildkamera", satz: "Alles Warme sendet Infrarotstrahlung aus, auch du. Die Kamera misst sie und färbt warme Stellen hell und kalte dunkel." },
+  visible: { titel: "Regenbogen", satz: "Regentropfen lenken jede Wellenlänge etwas anders ab. So zerfällt Sonnenlicht in die Farben von Rot bis Violett." },
+  ultraviolet: { titel: "Sonnencreme", satz: "Die Sonne schickt auch ultraviolette Strahlung. Du siehst sie nicht, aber sie kann einen Sonnenbrand auslösen. Sonnencreme hält einen Teil davon ab." },
+  xray: { titel: "Röntgenbild", satz: "Röntgenstrahlung geht durch weiches Gewebe leichter hindurch als durch Knochen. Hinter den Knochen bleibt der Film hell – so entsteht das Bild der Hand." },
+  gamma: { titel: "Strahlentherapie", satz: "Sehr energiereiche Strahlung kann Zellen schädigen. In der Klinik wird sie deshalb genau auf einen Tumor gerichtet, damit möglichst wenig gesundes Gewebe getroffen wird." }
 };
-const layerNotes = {
-  ion:"Blau: Photonenenergie unter 10 eV. Rosa: darüber. Die Grenze ist ein Beispiel. Ob ein Photon ionisieren kann, hängt davon ab, auf welchen Stoff es trifft.",
-  air:"Helle Bereiche markieren grobe Durchlassfenster für sichtbares Licht, manche Radiowellen und Teile des Infrarots. Wie viel ankommt, hängt auch von Wetter, Höhe und Wellenlänge ab."
+
+const SPANNE = { radio: "1 m bis über 100 km", microwave: "1 mm bis 1 m", infrared: "750 nm bis 1 mm", visible: "380 bis 750 nm", ultraviolet: "10 bis 380 nm", xray: "10 pm bis 10 nm", gamma: "unter 10 pm" };
+
+const SKALEN = {
+  wavelength: { einheit: "Wellenlänge in Metern", richtung: "← länger · kürzer →", ticks: [4, 2, 0, -2, -4, -6, -8, -10, -12], p: e => pAtLambda(10 ** e), suffix: " m" },
+  frequency: { einheit: "Frequenz in Hertz", richtung: "← niedriger · höher →", ticks: [3, 6, 9, 12, 15, 18, 21], p: e => e, suffix: " Hz" },
+  energy: { einheit: "Energie je Photon in Elektronenvolt", richtung: "← weniger · mehr →", ticks: [-10, -8, -6, -4, -2, 0, 2, 4, 6], p: e => pAtEnergy(10 ** e), suffix: " eV" }
 };
-const myths = [
-  ["Eine höhere Frequenz macht Licht im Vakuum schneller.","Mehr Schwingungen","↔","gleicher Weg","Bei höherer Frequenz liegen die Wellenberge enger zusammen. Im Versuch kommen beide Signale gleichzeitig an."],
-  ["Licht und Radiowellen sind etwas völlig Verschiedenes.","Radio","↔","Licht","Beides sind elektromagnetische Wellen. Sie unterscheiden sich in Wellenlänge, Frequenz und Energie pro Photon."],
-  ["Alle elektromagnetische Strahlung ist gleich gefährlich.","Photonenenergie","+","Einwirkung","Die Wirkung hängt unter anderem von der Photonenenergie, der Intensität und der Einwirkdauer ab."],
-  ["Handys senden die gleiche Strahlung wie ein Röntgengerät.","Funk","≠","Röntgen","Mobilfunk verwendet Funkwellen. Ihre Photonen haben deutlich weniger Energie als Röntgenphotonen."],
-  ["Warme Körper geben Wärme nur über Berührung ab.","warme Hand","→","Infrarot","Warme Körper geben auch elektromagnetische Strahlung ab. Wärmebildkameras machen einen Teil davon sichtbar."],
-  ["Ultraviolett ist einfach besonders violettes Licht.","Violett","|","UV","Ultraviolett hat kürzere Wellenlängen als das sichtbare Violett. Das menschliche Auge nimmt es normalerweise nicht wahr."]
-];
-const questions = [
-  {prompt:"Welche Strahlung nutzt eine Wärmebildkamera?",choices:["Radiowellen","Infrarot","Röntgenstrahlung"],answer:1,feedback:"Warme Körper strahlen im Infrarotbereich. Die Kamera übersetzt diese Messwerte in sichtbare Farben."},
-  {prompt:"Was passiert mit der Frequenz, wenn die Wellenlänge kürzer wird?",choices:["Sie sinkt","Sie bleibt gleich","Sie steigt"],answer:2,feedback:"Im Vakuum gilt λ = c / f. Kürzere Wellenlänge bedeutet höhere Frequenz."},
-  {prompt:"Welcher Bereich liegt zwischen Infrarot und Ultraviolett?",choices:["Sichtbares Licht","Mikrowellen","Gammastrahlung"],answer:0,feedback:"Infrarot hat längere und Ultraviolett kürzere Wellenlängen als sichtbares Licht."},
-  {prompt:"Wie ändert sich die Energie eines Photons, wenn sich seine Frequenz verdoppelt?",choices:["Sie halbiert sich","Sie verdoppelt sich","Sie bleibt gleich"],answer:1,feedback:"Die Energie pro Photon ist proportional zur Frequenz. Es gilt E = h · f."}
+
+const GROESSEN = [[100, "Fußballfeld"], [1, "Mensch"], [1e-2, "Fingernagel"], [1e-5, "Zelle"], [1e-7, "Virus"], [1e-10, "Atom"]];
+
+const EBENEN = {
+  ion: "Schraffiert: Photonen mit mehr als etwa 10 eV können Elektronen aus Atomen lösen (ionisieren). Die Grenze ist ein Richtwert – sie hängt vom Stoff ab.",
+  air: "Hell bleibt, was die Atmosphäre gut durchlässt: sichtbares Licht, Radiowellen und einige Infrarot-Fenster. Den Rest schlucken Luft, Wasserdampf und Ozon."
+};
+
+const FRAGEN = [
+  { frage: "Welche Strahlung misst eine Wärmebildkamera?", bereich: "infrared", hilfe: "Suche direkt neben dem roten Ende des Lichts.", gut: "Warme Körper strahlen vor allem im Infrarot." },
+  { frage: "Womit funkt dein Handy?", bereich: "radio", hilfe: "Handys nutzen sehr lange Wellen.", gut: "Mobilfunk nutzt Radiowellen – im Bereich um 1 bis 3 GHz, dicht an den Mikrowellen." },
+  { frage: "Was wird zum Durchleuchten von Knochen genutzt?", bereich: "xray", hilfe: "Die Strahlung muss viel Energie haben, aber nicht die meiste.", gut: "Röntgenstrahlung durchdringt Gewebe, Knochen halten mehr davon auf." },
+  { frage: "Was wärmt den Tee im Herd?", bereich: "microwave", hilfe: "Der Name verrät es schon.", gut: "Mikrowellen geben Energie an Wassermoleküle ab." },
+  { frage: "Welche Strahlung kann Sonnenbrand auslösen?", bereich: "ultraviolet", hilfe: "Sie liegt jenseits von Violett.", gut: "Ultraviolett hat mehr Energie je Photon als sichtbares Licht." },
+  { frage: "Was liegt zwischen Infrarot und Ultraviolett?", bereich: "visible", hilfe: "Es ist der schmale, leuchtende Streifen.", gut: "Sichtbares Licht ist nur ein winziger Teil des Bands." },
+  { frage: "Was passiert mit der Frequenz, wenn die Wellenlänge kürzer wird?", wahl: ["Sie sinkt", "Sie bleibt gleich", "Sie steigt"], richtig: 2, hilfe: "Stell dir mehr Wellenberge auf derselben Strecke vor.", gut: "Im Vakuum gilt λ = c / f. Kürzere Welle heißt höhere Frequenz." },
+  { frage: "Die Frequenz verdoppelt sich. Was passiert mit der Energie eines Photons?", wahl: ["Sie halbiert sich", "Sie verdoppelt sich", "Sie bleibt gleich"], richtig: 1, hilfe: "In E = h · f bleibt h immer gleich.", gut: "Die Energie wächst im gleichen Verhältnis wie die Frequenz." }
 ];
 
-const byId=id=>document.getElementById(id);
-const slider=byId("position");
-const visible=byId("visible");
-const areaSelect=byId("area-select");
-const bandWrap=byId("band-wrap");
-const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
-const formatter=new Intl.NumberFormat("de-DE",{maximumSignificantDigits:3});
-let scale="wavelength";
-let currentArea;
-let questionIndex=0;
-let solved=false;
-let animationId;
-let dragging=false;
-let phase=0;
-let waveFrame;
-let waveColor;
-const propagate=byId("propagate");
+const MYTHEN = [
+  ["Eine höhere Frequenz macht Licht schneller.", "Im Vakuum sind alle elektromagnetischen Wellen gleich schnell. Bei höherer Frequenz liegen die Wellenberge nur dichter. Probier es im Versuch aus."],
+  ["Licht und Radiowellen sind etwas völlig Verschiedenes.", "Beides sind elektromagnetische Wellen auf demselben Band. Sie unterscheiden sich nur in Wellenlänge, Frequenz und Energie je Photon."],
+  ["Strahlung ist immer gefährlich.", "Es kommt auf die Energie je Photon, die Stärke und die Dauer an. Licht und Radiowellen sind im Alltag unbedenklich, UV und Röntgen brauchen Schutz."],
+  ["Handystrahlung ist wie Röntgenstrahlung.", "Ein Röntgenphoton hat rund eine Milliarde Mal mehr Energie als ein Handy-Photon. Funkwellen können Atome nicht ionisieren."],
+  ["Wärme ist keine Strahlung.", "Warme Körper geben Infrarotstrahlung ab – auch ohne Berührung. Deshalb spürst du ein Lagerfeuer schon aus der Entfernung."],
+  ["UV-Licht kann man sehen.", "Ultraviolett ist kürzer als Violett und für unsere Augen unsichtbar. Das Lila einer Schwarzlichtlampe ist der sichtbare Rest ihres Lichts."]
+];
 
-function paintWave() {
-  drawWave(byId("wave"), Number(slider.value), waveColor, Number(byId("tilt").value), phase);
+function mitAlpha(f, a) { return f.startsWith("hsl(") ? f.replace(")", ` / ${a})`) : f.replace("rgb(", "rgba(").replace(")", `,${a})`); }
+
+// Hilfen ---------------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const ruhig = matchMedia("(prefers-reduced-motion: reduce)");
+const zahl = new Intl.NumberFormat("de-DE", { maximumSignificantDigits: 3 });
+const hoch = e => String(e).split("").map(c => ({ "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" })[c]).join("");
+function lesbar(v, einheit) {
+  const e = Math.floor(Math.log10(v));
+  if (e >= -2 && e <= 3) return zahl.format(v) + " " + einheit;
+  return zahl.format(v / 10 ** e) + " · 10" + hoch(e) + " " + einheit;
+}
+function wellenlaenge(v) {
+  if (v >= 1000) return lesbar(v / 1000, "km");
+  if (v >= 1) return lesbar(v, "m");
+  if (v >= .01) return lesbar(v * 100, "cm");
+  if (v >= .001) return lesbar(v * 1000, "mm");
+  if (v >= 1e-6) return lesbar(v * 1e6, "µm");
+  if (v >= 1e-9) return lesbar(v * 1e9, "nm");
+  return lesbar(v * 1e12, "pm");
+}
+function frequenz(v) {
+  if (v >= 1e15) return lesbar(v, "Hz");
+  if (v >= 1e12) return lesbar(v / 1e12, "THz");
+  if (v >= 1e9) return lesbar(v / 1e9, "GHz");
+  if (v >= 1e6) return lesbar(v / 1e6, "MHz");
+  return lesbar(v / 1e3, "kHz");
+}
+function energie(v) {
+  if (v >= 1e6) return lesbar(v / 1e6, "MeV");
+  if (v >= 1e3) return lesbar(v / 1e3, "keV");
+  return lesbar(v, "eV");
 }
 
-function pauseWave() {
-  cancelAnimationFrame(waveFrame);
-  waveFrame=null;
-  propagate.textContent=reduceMotion.matches ? "Viertelwelle weiter" : "Welle bewegen";
+// Zustand -------------------------------------------------------------------------------------
+const z = { p: pAtLambda(550e-9), skala: "wavelength", ebene: "spectrum", laeuft: !ruhig.matches, versatz: 0, bereich: null };
+const leinwand = $("instrument");
+let mass = null;   // Maße der Leinwand
+let bandCache = null, bandSchluessel = "";
+
+function masse() {
+  const w = leinwand.clientWidth;
+  const klein = w < 600;
+  const welleH = klein ? 156 : 236;
+  const bandY = welleH + 24;
+  const bandH = klein ? 68 : 108;
+  const tickY = bandY + bandH + 10;
+  const groesse = !klein && z.skala === "wavelength";
+  const h = tickY + 22 + (groesse ? 36 : 0);
+  return { w, klein, welleH, bandY, bandH, tickY, groesse, h };
+}
+const xAus = p => (p - P_MIN) / (P_MAX - P_MIN) * mass.w;
+const pAus = x => Math.min(P_MAX, Math.max(P_MIN, P_MIN + x / mass.w * (P_MAX - P_MIN)));
+
+function bandNeu() {
+  const r = Math.min(3, devicePixelRatio || 1);
+  const schluessel = [mass.w, mass.bandH, z.ebene, z.bereich?.id, r].join("|");
+  if (schluessel === bandSchluessel) return;
+  bandSchluessel = schluessel;
+  bandCache = document.createElement("canvas");
+  bandCache.width = Math.round(mass.w * r);
+  bandCache.height = Math.round((mass.bandH + 2) * r);
+  const c = bandCache.getContext("2d");
+  c.scale(r, r);
+  zeichneBand(c, 0, 1, mass.w, mass.bandH, { ebene: z.ebene, aktiv: z.bereich?.id });
 }
 
-propagate.onclick=()=>{
-  if(waveFrame) return pauseWave();
-  if(phase===1) phase=0;
-  if(reduceMotion.matches) {
-    phase=Math.min(1,phase+.25);
-    paintWave();
+function zeichne() {
+  mass = masse();
+  const { ctx, w } = passend(leinwand, mass.h);
+  ctx.clearRect(0, 0, w, mass.h);
+  const farbe = farbeBei(z.p, true);
+  const cx = xAus(z.p);
+
+  // Welle
+  const welle = zeichneWelle(ctx, 0, 0, w, mass.welleH, { p: z.p, versatz: z.versatz, farbe });
+  zeichneKlammer(ctx, 0, 0, w, welle, cx, "λ");
+
+  // Band
+  bandNeu();
+  ctx.drawImage(bandCache, 0, mass.bandY - 1, mass.w, mass.bandH + 2);
+
+  // Beschriftung „sichtbares Licht“ über dem Band
+  const vx = (xAus(BEREICHE[3].start) + xAus(BEREICHE[4].start)) / 2;
+  ctx.font = `500 ${mass.klein ? 11 : 12}px "DM Mono", monospace`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#f4f1e6";
+  ctx.fillText(mass.klein ? "LICHT ▾" : "SICHTBARES LICHT ▾", vx, mass.bandY - 8);
+
+  // Ebenen-Beschriftung
+  if (z.ebene === "ion") {
+    const gx = xAus(IONISIEREND_AB);
+    ctx.font = `600 ${mass.klein ? 11 : 13}px "Instrument Sans", sans-serif`;
+    ctx.fillStyle = "#fff";
+    ctx.textBaseline = "top";
+    ctx.textAlign = "right"; ctx.fillText("nicht ionisierend", gx - 8, mass.bandY + 8);
+    ctx.textAlign = "left"; ctx.fillText("ionisierend", gx + 8, mass.bandY + 8);
+  }
+  if (z.ebene === "air") {
+    ctx.font = `600 ${mass.klein ? 11 : 13}px "Instrument Sans", sans-serif`;
+    ctx.fillStyle = "#fff";
+    ctx.textBaseline = "top";
+    ctx.textAlign = "center";
+    ctx.fillText("Radiofenster", (xAus(FENSTER[0][0]) + xAus(FENSTER[0][1])) / 2, mass.bandY + 8);
+    ctx.fillText(mass.klein ? "blockiert" : "von der Luft geschluckt", (xAus(17) + xAus(21)) / 2, mass.bandY + 8);
+  }
+
+  // Leuchten an der gewählten Stelle
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const bloom = ctx.createRadialGradient(cx, mass.bandY + mass.bandH / 2, 0, cx, mass.bandY + mass.bandH / 2, mass.bandH);
+  bloom.addColorStop(0, "rgba(255,255,255,.35)");
+  bloom.addColorStop(.3, mitAlpha(farbe, .25));
+  bloom.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = bloom;
+  ctx.fillRect(cx - mass.bandH, mass.bandY - mass.bandH / 2, mass.bandH * 2, mass.bandH * 2);
+  ctx.restore();
+
+  // Ablesestrich durch Welle und Band
+  ctx.save();
+  ctx.strokeStyle = farbe;
+  ctx.shadowColor = farbe;
+  ctx.shadowBlur = 12;
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = .55;
+  ctx.beginPath(); ctx.moveTo(cx, 28); ctx.lineTo(cx, mass.bandY + mass.bandH); ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,.95)";
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cx, mass.bandY - 2); ctx.lineTo(cx, mass.bandY + mass.bandH + 2); ctx.stroke();
+  // Griff
+  const gy = mass.bandY + mass.bandH;
+  ctx.fillStyle = "#f4f6fb";
+  ctx.beginPath(); ctx.roundRect(cx - 8, gy - 12, 16, 24, 6); ctx.fill();
+  ctx.strokeStyle = "#05070d"; ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.strokeStyle = "#6a7288"; ctx.lineWidth = 1;
+  [-3, 0, 3].forEach(d => { ctx.beginPath(); ctx.moveTo(cx + d, gy - 5); ctx.lineTo(cx + d, gy + 5); ctx.stroke(); });
+
+  // Skala
+  const s = SKALEN[z.skala];
+  ctx.font = `400 ${mass.klein ? 11 : 13}px "DM Mono", monospace`;
+  ctx.fillStyle = "#a6b1c7";
+  ctx.textBaseline = "top";
+  const ticks = mass.klein && s.ticks.length > 7 ? s.ticks.filter((_, i) => i % 2 === 0) : s.ticks;
+  ticks.forEach(e => {
+    const x = xAus(s.p(e));
+    if (x < -1 || x > w + 1) return;
+    ctx.fillRect(x, gy + 12, 1, 6);
+    const text = "10" + hoch(e);
+    const tw = ctx.measureText(text).width;
+    ctx.textAlign = "center";
+    const tx = Math.min(w - tw / 2, Math.max(tw / 2, x));
+    ctx.fillText(text, tx, gy + 20);
+  });
+
+  // Alltagsgrößen für die Wellenlänge
+  if (mass.groesse) {
+    const y = gy + 48;
+    ctx.font = '400 12px "DM Mono", monospace';
+    ctx.textAlign = "center";
+    let frei = -Infinity;
+    GROESSEN.forEach(([l, name]) => {
+      const x = xAus(pAtLambda(l));
+      const tb = ctx.measureText("≈ " + name).width;
+      if (x - tb / 2 < frei + 12) return;
+      frei = x + tb / 2;
+      ctx.fillStyle = "rgba(166,177,199,.5)";
+      ctx.fillRect(x, y - 4, 1, 4);
+      ctx.fillStyle = "#8f9ab0";
+      ctx.fillText("≈ " + name, x, y + 2);
+    });
+  }
+}
+
+// Anzeige und Texte aktualisieren
+function aktualisieren() {
+  const b = bereichBei(z.p);
+  const l = lambdaAt(z.p), f = fAt(z.p), e = PLANCK_EV * f;
+  document.documentElement.style.setProperty("--farbe", farbeBei(z.p, true));
+  $("wert-bereich").textContent = b.name;
+  $("wert-wellenlaenge").textContent = wellenlaenge(l);
+  $("wert-frequenz").textContent = frequenz(f);
+  $("wert-energie").textContent = energie(e);
+  leinwand.setAttribute("aria-valuenow", z.p.toFixed(2));
+  leinwand.setAttribute("aria-valuetext", `${b.name}, Wellenlänge ${wellenlaenge(l)}, Frequenz ${frequenz(f)}`);
+  if (b !== z.bereich) {
+    z.bereich = b;
+    const a = ALLTAG[b.id];
+    $("szene-bild").innerHTML = SZENEN[b.id]();
+    $("szene-kicker").textContent = "Im Alltag · " + b.name;
+    $("szene-titel").textContent = a.titel;
+    $("szene-satz").textContent = a.satz;
+    $("bereich-auswahl").value = b.id;
+    document.querySelectorAll("[data-bereich]").forEach(k => k.setAttribute("aria-pressed", String(k.dataset.bereich === b.id)));
+  }
+  $("szene-mass").textContent = `Wellenlänge hier: ${wellenlaenge(l)} · ganzer Bereich: ${SPANNE[b.id]}`;
+  if (b.id === "visible") {
+    const nm = Math.round(l * 1e9);
+    $("farbe").value = nm;
+    $("farbe-wert").textContent = nm + " nm";
+    zeichnePrisma($("prisma"), nm, 1);
+  }
+  zeichne();
+}
+
+function setze(p) {
+  z.p = Math.min(P_MAX, Math.max(P_MIN, p));
+  aktualisieren();
+}
+
+// Bewegung der Welle: gleiche Geschwindigkeit für alle Wellenlängen (im Vakuum gilt c für alle)
+let letzte = 0, bild = 0, sichtbar = true;
+function lauf(t) {
+  const dt = Math.min(.05, (t - letzte) / 1000 || 0);
+  letzte = t;
+  z.versatz += dt * (mass?.klein ? 36 : 56);
+  zeichne();
+  bild = z.laeuft && sichtbar ? requestAnimationFrame(lauf) : 0;
+}
+function starte() {
+  if (!bild && z.laeuft && sichtbar) { letzte = performance.now(); bild = requestAnimationFrame(lauf); }
+}
+function bewegungKnopf() {
+  const k = $("bewegung");
+  k.setAttribute("aria-pressed", String(z.laeuft));
+  k.textContent = z.laeuft ? "Pause" : (ruhig.matches ? "Schritt weiter" : "Abspielen");
+}
+$("bewegung").addEventListener("click", () => {
+  if (ruhig.matches) { // Bei reduzierter Bewegung: schrittweise
+    z.versatz += bildWellenlaenge(z.p, mass.w) / 4;
+    zeichne();
     return;
   }
-  const start=performance.now()-phase*4800;
-  propagate.textContent="Pause";
-  function move(now) {
-    phase=Math.min(1,(now-start)/4800);
-    paintWave();
-    if(phase<1) waveFrame=requestAnimationFrame(move);
-    else pauseWave();
-  }
-  waveFrame=requestAnimationFrame(move);
-};
-reduceMotion.addEventListener("change",pauseWave);
-pauseWave();
-
-
-function superscript(exponent) {
-  const signs={"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
-  return String(exponent).split("").map(character=>signs[character]).join("");
-}
-function reading(value,unit) {
-  const exponent=Math.floor(Math.log10(value));
-  if(exponent>=-2 && exponent<=3) return formatter.format(value)+" "+unit;
-  return formatter.format(value/10**exponent)+" × 10"+superscript(exponent)+" "+unit;
-}
-function wavelengthReading(value) {
-  if(value>=1) return reading(value,"m");
-  if(value>=.01) return reading(value*100,"cm");
-  if(value>=.001) return reading(value*1000,"mm");
-  if(value>=1e-6) return reading(value*1e6,"µm");
-  if(value>=1e-9) return reading(value*1e9,"nm");
-  return reading(value*1e12,"pm");
-}
-function frequencyReading(value) {
-  if(value>=1e15) return reading(value,"Hz");
-  if(value>=1e12) return reading(value/1e12,"THz");
-  if(value>=1e9) return reading(value/1e9,"GHz");
-  if(value>=1e6) return reading(value/1e6,"MHz");
-  return reading(value/1e3,"kHz");
-}
-function energyReading(value) {
-  if(value>=1e6) return reading(value/1e6,"MeV");
-  if(value>=1e3) return reading(value/1e3,"keV");
-  return reading(value,"eV");
-}
-
-function updateTicks(){
-  const nodes=byId("ticks");
-  nodes.replaceChildren();
-  const active=scales[scale];
-  for(const power of active.ticks) {
-    const tick=document.createElement("span");
-    tick.className="tick";
-    const position=active.position(power);
-    tick.style.left=(position-3)/18*100+"%";
-    if(position===3) tick.classList.add("start");
-    if(position===21) tick.classList.add("end");
-    tick.textContent="10"+superscript(power);
-    nodes.append(tick);
-  }
-  byId("scale-unit").textContent=active.unit;
-}
-
-function render(){
-  const position=Number(slider.value);
-  const wavelength=lambdaAt(position);
-  const frequency=fAt(position);
-  const energy=planckEv*frequency;
-  const area=areas.findLast(area=>position>=area.start);
-  const nm=wavelength*1e9;
-  const color=area.id==="visible" ? lightColor(nm) : plotColors[area.id];
-  const layer=byId("layer").value;
-  const angle=Number(byId("tilt").value);
-  byId("angle").textContent=angle+"°";
-  document.documentElement.style.setProperty("--electric",color);
-  waveColor=color;
-  paintWave();
-  drawBand(byId("band"),areas,layer,position,lambdaAt);
-  byId("cursor").style.left=(position-3)*100/18+"%";
-  byId("metric-wavelength").textContent=wavelengthReading(wavelength);
-  byId("metric-frequency").textContent=frequencyReading(frequency);
-  byId("metric-energy").textContent=energyReading(energy);
-  const active=scales[scale];
-  slider.setAttribute("aria-valuetext",area.name+", "+reading(active.value(position),active.short));
-  byId("layer-note").hidden=!layerNotes[layer];
-  byId("layer-note").textContent=layerNotes[layer] || "";
-  if (area.id==="visible") {
-    visible.value=Math.round(nm);
-    showPrism();
-  }
-  if (currentArea!==area) {
-    currentArea=area;
-    byId("active-name").textContent=area.name;
-    byId("example-title").textContent=area.title;
-    byId("example-text").textContent=area.text;
-    drawExample(byId("scene"),area.id,area.title);
-    areaSelect.value=area.id;
-    document.querySelectorAll("[data-area]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.area===area.id)));
-  }
-}
-
-function setPosition(exponent) {
-  slider.value=Math.min(21,Math.max(3,exponent));
-  render();
-}
-
-function showPrism(progress=1) {
-
-  const nm=Number(visible.value);
-  byId("visible-output").textContent=nm+" nm";
-  drawPrism(byId("prism"),nm,progress);
-}
-
-function animatePrism() {
-  cancelAnimationFrame(animationId);
-  if(reduceMotion.matches) {
-    showPrism();
-    return;
-  }
-  const start=performance.now();
-  function frame(now) {
-    const progress=Math.min(1,(now-start)/1050);
-    showPrism(1-(1-progress)**2);
-    if(progress<1) animationId=requestAnimationFrame(frame);
-  }
-  animationId=requestAnimationFrame(frame);
-}
-
-function createAreas(){
-  areas.forEach(area=>{
-    const button=document.createElement("button");
-    button.type="button";
-    button.textContent=area.name;
-    button.dataset.area=area.id;
-    button.style.setProperty("--region",plotColors[area.id]);
-    button.addEventListener("click",()=>setPosition(area.point));
-    byId("areas").append(button);
-    areaSelect.add(new Option(area.name,area.id));
-  });
-}
-function displayQuestion(){
-  const question=questions[questionIndex];
-  const options=byId("quiz-options");
-  solved=false;
-  byId("quiz-prompt").textContent=question.prompt;
-  byId("quiz-feedback").textContent="";
-  byId("quiz-next").hidden=true;
-  byId("quiz-next").textContent=questionIndex===questions.length-1 ? "Neu starten" : "Weiter";
-  options.replaceChildren();
-  question.choices.forEach((value,index)=>{
-    const button=document.createElement("button");
-    button.type="button";
-    button.textContent=value;
-    button.addEventListener("click",()=>{
-      if(solved) return;
-      solved=index===question.answer;
-      button.classList.add(solved?"correct":"wrong");
-      byId("quiz-feedback").textContent=solved ? "Richtig. "+question.feedback : "Versuch es noch einmal. " + [
-        "Suche den Bereich direkt jenseits von Rot.",
-        "Stell dir mehr Wellenberge auf derselben Strecke vor.",
-        "Suche den schmalen Regenbogen auf dem Band.",
-        "Im Produkt h · f bleibt h konstant."
-      ][questionIndex];
-      byId("quiz-next").hidden=!solved;
-      if(solved) options.querySelectorAll("button").forEach(option=>option.setAttribute("aria-disabled","true"));
-    });
-    options.append(button);
-  });
-}
-function displayMyths(){
-  myths.forEach(([claim,left,relation,right,answer])=>{
-    const card=document.createElement("details");
-    const prompt=document.createElement("summary");
-    prompt.textContent=claim;
-    const figure=document.createElement("div");
-    figure.className="mini";
-    [left,relation,right].forEach((value,index)=>{
-      const label=document.createElement("span");
-      if(index===1) label.className="relation";
-      label.textContent=value;
-      figure.append(label);
-    });
-    const text=document.createElement("p");
-    text.textContent=answer;
-    card.append(prompt,figure,text);
-    byId("myths").append(card);
-  });
-}
-
-function positionFromPointer(event) {
-  const rect=bandWrap.getBoundingClientRect();
-  setPosition(3+18*(event.clientX-rect.left)/rect.width);
-}
-bandWrap.addEventListener("pointerdown",event=>{
-  if(!event.isPrimary || event.button!==0) return;
-  dragging=true;
-  bandWrap.setPointerCapture(event.pointerId);
-  positionFromPointer(event);
+  z.laeuft = !z.laeuft;
+  bewegungKnopf();
+  starte();
 });
-bandWrap.addEventListener("pointermove",event=>{
-  if(dragging && event.isPrimary) positionFromPointer(event);
+ruhig.addEventListener("change", () => { z.laeuft = !ruhig.matches; bewegungKnopf(); starte(); });
+new IntersectionObserver(([e]) => { sichtbar = e.isIntersecting; starte(); }).observe(leinwand);
+document.addEventListener("visibilitychange", () => { sichtbar = !document.hidden; starte(); });
+
+// Ziehen und Tippen auf dem Instrument
+let zieht = false;
+function vonZeiger(ev) {
+  const r = leinwand.getBoundingClientRect();
+  setze(pAus(ev.clientX - r.left));
+}
+leinwand.addEventListener("pointerdown", ev => {
+  if (!ev.isPrimary || ev.button !== 0) return;
+  zieht = true;
+  leinwand.setPointerCapture(ev.pointerId);
+  vonZeiger(ev);
 });
-bandWrap.addEventListener("lostpointercapture",()=>{dragging=false;});
-byId("tilt").addEventListener("input",render);
-new ResizeObserver(render).observe(byId("wave"));
-slider.addEventListener("input",render);
-slider.addEventListener("keydown",event=>{
-  const delta={ArrowLeft:-.18,ArrowRight:.18,ArrowDown:-.18,ArrowUp:.18,PageDown:-1.8,PageUp:1.8}[event.key];
-  if(delta===undefined) return;
-  event.preventDefault();
-  setPosition(Number(slider.value)+delta*(event.shiftKey ? .1 : 1));
+leinwand.addEventListener("pointermove", ev => { if (zieht && ev.isPrimary) vonZeiger(ev); });
+leinwand.addEventListener("lostpointercapture", () => { zieht = false; });
+leinwand.addEventListener("keydown", ev => {
+  const d = { ArrowLeft: -.15, ArrowRight: .15, ArrowDown: -.15, ArrowUp: .15, PageDown: -1.5, PageUp: 1.5 }[ev.key];
+  if (ev.key === "Home") { ev.preventDefault(); return setze(P_MIN); }
+  if (ev.key === "End") { ev.preventDefault(); return setze(P_MAX); }
+  if (d === undefined) return;
+  ev.preventDefault();
+  setze(z.p + d * (ev.shiftKey ? .1 : 1));
 });
-byId("layer").addEventListener("change",render);
-areaSelect.addEventListener("change",()=>setPosition(areas.find(area=>area.id===areaSelect.value).point));
-document.querySelectorAll("[data-scale]").forEach(button=>button.addEventListener("click",()=>{
-  scale=button.dataset.scale;
-  document.querySelectorAll("[data-scale]").forEach(choice=>choice.setAttribute("aria-pressed",String(choice===button)));
-  updateTicks();
-  render();
+
+// Steuerung
+document.querySelectorAll("[data-skala-knopf]").forEach(k => k.addEventListener("click", () => {
+  z.skala = k.dataset.skalaKnopf;
+  document.querySelectorAll("[data-skala-knopf]").forEach(x => x.setAttribute("aria-pressed", String(x === k)));
+  skalaText();
+  zeichne();
 }));
-visible.addEventListener("input",()=>{
-  cancelAnimationFrame(animationId);
-  const wavelength=Number(visible.value);
-  const position=Math.min(exponentAt(380e-9)-.00006,Math.max(exponentAt(750e-9)+.00006,exponentAt(wavelength*1e-9)));
-  setPosition(position);
-  visible.value=wavelength;
-  showPrism();
+function skalaText() {
+  $("skala-einheit").textContent = SKALEN[z.skala].einheit;
+  $("skala-richtung").textContent = SKALEN[z.skala].richtung;
+  document.querySelectorAll(".ablesung [data-skala]").forEach(d => d.classList.toggle("an", d.dataset.skala === z.skala));
+}
+$("ebene").addEventListener("change", ev => {
+  z.ebene = ev.target.value;
+  $("ebene-hinweis").hidden = !EBENEN[z.ebene];
+  $("ebene-hinweis").textContent = EBENEN[z.ebene] || "";
+  zeichne();
 });
-byId("prism-play").addEventListener("click",animatePrism);
-byId("quiz-next").addEventListener("click",()=>{
-  questionIndex=(questionIndex+1)%questions.length;
-  displayQuestion();
-  byId("quiz-options").querySelector("button")?.focus();
+BEREICHE.forEach(b => {
+  const k = document.createElement("button");
+  k.type = "button";
+  k.className = "knopf";
+  k.textContent = b.name;
+  k.dataset.bereich = b.id;
+  k.style.setProperty("--ton", b.id === "visible" ? "linear-gradient(90deg,#784bf2,#34d9ea,#b2ed54,#ffe06a,#f96058)" : `hsl(${b.ton} 60% 62%)`);
+  k.addEventListener("click", () => setze(b.punkt));
+  $("bereiche").append(k);
+  $("bereich-auswahl").add(new Option(b.name, b.id));
 });
-createAreas();
-updateTicks();
-render();
-displayQuestion();
-displayMyths();
+$("bereich-auswahl").addEventListener("change", ev => setze(BEREICHE.find(b => b.id === ev.target.value).punkt));
+
+// Prisma
+let prismaBild = 0;
+$("farbe").addEventListener("input", ev => {
+  cancelAnimationFrame(prismaBild);
+  const nm = Number(ev.target.value);
+  const p = Math.min(BEREICHE[4].start - 1e-4, Math.max(BEREICHE[3].start + 1e-4, pAtLambda(nm * 1e-9)));
+  setze(p);
+  $("farbe").value = nm;
+  $("farbe-wert").textContent = nm + " nm";
+  zeichnePrisma($("prisma"), nm, 1);
+});
+$("prisma-start").addEventListener("click", () => {
+  cancelAnimationFrame(prismaBild);
+  const nm = Number($("farbe").value);
+  if (ruhig.matches) return zeichnePrisma($("prisma"), nm, 1);
+  const start = performance.now();
+  const schritt = t => {
+    const q = Math.min(1, (t - start) / 1100);
+    zeichnePrisma($("prisma"), nm, 1 - (1 - q) ** 2);
+    if (q < 1) prismaBild = requestAnimationFrame(schritt);
+  };
+  prismaBild = requestAnimationFrame(schritt);
+});
+
+// Üben: Antwort im Band antippen ------------------------------------------------------------
+const quiz = { nr: 0, geloest: false, punkte: 0, versucht: 0, markiert: null, falsch: null, fokus: 3 };
+const quizBand = $("quiz-band");
+function quizZeichnen() { zeichneMiniBand(quizBand, { markiert: quiz.markiert, falsch: quiz.falsch }); }
+function frageZeigen() {
+  const f = FRAGEN[quiz.nr];
+  quiz.geloest = false; quiz.markiert = null; quiz.falsch = null;
+  $("quiz-frage").textContent = f.frage;
+  $("quiz-rueckmeldung").textContent = f.bereich ? "Tippe die Antwort im Band an." : "Wähle eine Antwort.";
+  $("quiz-weiter").hidden = true;
+  $("quiz-weiter").textContent = quiz.nr === FRAGEN.length - 1 ? "Neu starten" : "Weiter";
+  quizBand.hidden = !f.bereich;
+  const wahl = $("quiz-wahl");
+  wahl.replaceChildren();
+  (f.wahl || []).forEach((text, i) => {
+    const k = document.createElement("button");
+    k.type = "button"; k.className = "knopf"; k.textContent = text;
+    k.addEventListener("click", () => {
+      if (quiz.geloest) return;
+      const ok = i === f.richtig;
+      k.classList.add(ok ? "richtig" : "falsch");
+      auswerten(ok);
+    });
+    wahl.append(k);
+  });
+  if (f.bereich) quizZeichnen();
+}
+function auswerten(ok, id) {
+  const f = FRAGEN[quiz.nr];
+  quiz.versucht++;
+  if (ok) { quiz.punkte++; quiz.geloest = true; quiz.markiert = id || null; quiz.falsch = null; }
+  else quiz.falsch = id || null;
+  $("quiz-rueckmeldung").textContent = ok ? "Richtig. " + f.gut : "Noch nicht. " + f.hilfe;
+  $("quiz-weiter").hidden = !ok;
+  $("punkte").textContent = `${quiz.punkte} / ${quiz.versucht}`;
+  if (f.bereich) quizZeichnen();
+  if (ok && f.bereich) setze(BEREICHE.find(b => b.id === id).punkt);
+}
+function bandAntwort(id) {
+  const f = FRAGEN[quiz.nr];
+  if (quiz.geloest || !f.bereich) return;
+  auswerten(id === f.bereich, id);
+}
+quizBand.addEventListener("click", ev => {
+  const r = quizBand.getBoundingClientRect();
+  const p = P_MIN + (ev.clientX - r.left) / r.width * (P_MAX - P_MIN);
+  // sichtbares Licht ist schmal: großzügig treffen
+  const vis = BEREICHE[3];
+  const visMitte = (vis.start + BEREICHE[4].start) / 2;
+  const nahLicht = Math.abs(p - visMitte) / (P_MAX - P_MIN) * r.width < 14;
+  bandAntwort(nahLicht ? "visible" : bereichBei(p).id);
+});
+quizBand.addEventListener("keydown", ev => {
+  if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+    ev.preventDefault();
+    quiz.fokus = (quiz.fokus + (ev.key === "ArrowRight" ? 1 : -1) + BEREICHE.length) % BEREICHE.length;
+    if (!quiz.geloest) { quiz.markiert = BEREICHE[quiz.fokus].id; quiz.falsch = null; quizZeichnen(); quiz.markiert = null; }
+    $("quiz-rueckmeldung").textContent = BEREICHE[quiz.fokus].name + " – Eingabetaste zum Antworten.";
+  }
+  if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); bandAntwort(BEREICHE[quiz.fokus].id); }
+});
+$("quiz-weiter").addEventListener("click", () => {
+  quiz.nr = (quiz.nr + 1) % FRAGEN.length;
+  if (quiz.nr === 0) { quiz.punkte = 0; quiz.versucht = 0; $("punkte").textContent = "0 / 0"; }
+  frageZeigen();
+  (FRAGEN[quiz.nr].bereich ? quizBand : $("quiz-wahl").querySelector("button"))?.focus();
+});
+
+// Stolpersteine ----------------------------------------------------------------------------
+MYTHEN.forEach(([satz, antwort], i) => {
+  const karte = document.createElement("article");
+  karte.className = "mythos";
+  const id = "mythos-" + i;
+  karte.innerHTML = `<blockquote>„${satz}“</blockquote>
+    <button type="button" class="knopf" aria-expanded="false" aria-controls="${id}">Aufdecken</button>
+    <div class="aufgedeckt" id="${id}" hidden>${erklaerBild(i)}<p class="urteil">Stimmt nicht</p><p>${antwort}</p></div>`;
+  const knopf = karte.querySelector("button");
+  knopf.addEventListener("click", () => {
+    const offen = knopf.getAttribute("aria-expanded") === "true";
+    knopf.setAttribute("aria-expanded", String(!offen));
+    knopf.textContent = offen ? "Aufdecken" : "Zudecken";
+    karte.querySelector(".aufgedeckt").hidden = offen;
+  });
+  $("mythen").append(karte);
+});
+
+// Start ---------------------------------------------------------------------------------------
+new ResizeObserver(() => { bandSchluessel = ""; zeichne(); if (!quizBand.hidden) quizZeichnen(); zeichnePrisma($("prisma"), Number($("farbe").value), 1); }).observe(document.body);
+skalaText();
+bewegungKnopf();
+aktualisieren();
+zeichnePrisma($("prisma"), 550, 1);
+frageZeigen();
+starte();
+document.fonts?.ready.then(() => { bandSchluessel = ""; zeichne(); quizZeichnen(); });

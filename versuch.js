@@ -55,7 +55,7 @@ let alternate = modes[1].getAttribute("aria-pressed") === "true";
 
 function caption(text, x, y, color, size = 14) {
   pen.fillStyle = color;
-  pen.font = "600 " + size + "px system-ui";
+  pen.font = "600 " + size + "px 'Instrument Sans', sans-serif";
   pen.textAlign = "center";
   pen.fillText(text, x, y);
 }
@@ -97,7 +97,7 @@ new ResizeObserver(refresh).observe(experiment);
 refresh();
 
 function drawTrial(progress, width, height) {
-  pen.fillStyle = "#0b1323";
+  pen.fillStyle = "#070a12";
   pen.fillRect(0, 0, width, height);
   const left = 20;
   const length = width - 40;

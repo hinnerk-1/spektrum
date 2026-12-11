@@ -4,130 +4,140 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Erkunde das elektromagnetische Spektrum von Radiowellen bis Gammastrahlung.">
-  <meta name="theme-color" content="#101522">
+  <meta name="theme-color" content="#05070d">
   <title>Das elektromagnetische Spektrum · NW-Modellbaukasten</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="grafik.js" defer></script>
+  <script src="szenen.js" defer></script>
   <script src="spektrum.js" defer></script>
   <script src="versuch.js" defer></script>
 </head>
 <body>
-  <header class="top wrap">
-    <a class="brand" href="#modell"><span aria-hidden="true"></span>NW-Modellbaukasten</a>
-    <nav aria-label="Abschnitte"><a href="#versuch">Versuch</a><a href="#uebung">Üben</a><a href="#stolpersteine">Stolpersteine</a></nav>
-  </header>
-  <main class="wrap">
-    <section id="modell" aria-labelledby="titel">
-      <div class="intro">
-        <p>Physik · Wellen</p>
-        <h1 id="titel">Das elektromagnetische Spektrum</h1>
-        <p class="lead">Vom Radio bis zum Röntgenbild. Zieh über das Band und beobachte, was sich ändert, wenn die Wellenberge näher zusammenrücken.</p>
-      </div>
-      <div class="instrument">
-        <div class="toolbar">
-          <div class="seg" role="group" aria-label="Skala">
-            <button type="button" data-scale="wavelength" aria-pressed="true">Wellenlänge</button>
-            <button type="button" data-scale="frequency" aria-pressed="false">Frequenz</button>
-            <button type="button" data-scale="energy" aria-pressed="false">Energie</button>
-          </div>
-          <label class="overlay">Hervorheben
-            <select id="layer">
-              <option value="spectrum">Spektralbereiche</option>
-              <option value="ion">Ionisation</option>
-              <option value="air">Atmosphäre</option>
+  <main>
+    <header class="kopf spalte">
+      <p class="kicker">Physik · Elektromagnetische Wellen</p>
+      <h1>Das <em>Spektrum</em></h1>
+      <p class="lead">Radio, Licht und Röntgen sind dieselbe Art von Welle. Zieh über das Band und sieh zu, wie die Wellenberge zusammenrücken.</p>
+    </header>
+
+    <section class="held spalte" aria-label="Elektromagnetisches Spektrum">
+      <canvas id="instrument" class="instrument" tabindex="0" role="slider" aria-label="Stelle im Spektrum, mit Pfeiltasten verschieben" aria-valuemin="3" aria-valuemax="21"></canvas>
+      <p class="skala-zeile"><span id="skala-einheit">Wellenlänge in Metern</span><span id="skala-richtung">← länger · kürzer →</span></p>
+
+      <dl class="ablesung" aria-live="polite">
+        <div><dt>Bereich</dt><dd id="wert-bereich"></dd></div>
+        <div data-skala="wavelength"><dt>Wellenlänge <i>λ</i></dt><dd id="wert-wellenlaenge"></dd></div>
+        <div data-skala="frequency"><dt>Frequenz <i>f</i></dt><dd id="wert-frequenz"></dd></div>
+        <div data-skala="energy"><dt>Energie je Photon</dt><dd id="wert-energie"></dd></div>
+      </dl>
+
+      <div class="steuerung">
+        <div class="segmente" role="group" aria-label="Skala">
+          <button type="button" class="knopf" data-skala-knopf="wavelength" aria-pressed="true">Wellenlänge</button>
+          <button type="button" class="knopf" data-skala-knopf="frequency" aria-pressed="false">Frequenz</button>
+          <button type="button" class="knopf" data-skala-knopf="energy" aria-pressed="false">Energie</button>
+        </div>
+        <div class="steuerung-rechts">
+          <label class="auswahl"><span class="unsichtbar">Hervorheben</span>
+            <select id="ebene">
+              <option value="spectrum">Zeige: Bereiche</option>
+              <option value="ion">Zeige: ionisierend</option>
+              <option value="air">Zeige: Atmosphäre</option>
             </select>
           </label>
+          <button type="button" class="knopf" id="bewegung" aria-pressed="true">Pause</button>
         </div>
-        <div class="plot">
-          <div class="plot-heading"><strong id="active-name">Sichtbares Licht</strong><span>Abstände stark vereinfacht</span></div>
-          <canvas id="wave" width="1000" height="170" aria-hidden="true"></canvas>
-          <label class="tilt">Welle drehen<input type="range" min="0" max="48" value="28" id="tilt"><output id="angle" for="tilt">28°</output></label>
-          <button id="propagate">Welle bewegen</button>
-          <p class="fields"><span>Elektrisches Feld</span><span>Magnetisches Feld</span></p>
-          <p class="field-help">Die Felder schwingen senkrecht zueinander. Drehe die Ansicht. λ zeigt den Abstand von einem Wellenberg zum nächsten. Die Animation zeigt eine Schwingung in Zeitlupe. Ihre Dauer ist hier für alle Bereiche gleich.</p>
-          <div class="band-wrap" id="band-wrap">
-            <canvas id="band" width="1000" height="42" aria-hidden="true"></canvas>
-            <span class="cursor" id="cursor" aria-hidden="true"></span>
-          </div>
-          <div class="ticks" id="ticks" aria-hidden="true"></div>
-          <label class="slider-label" for="position"><span>Skala im Vakuum</span><span id="scale-unit"></span></label>
-          <input id="position" type="range" min="3" max="21" step="0.0001" value="14.7365">
-          <p class="layer-note" id="layer-note" hidden></p>
-        </div>
-        <p class="legend-note">Nur der schmale Regenbogen zeigt sichtbares Licht. Die übrigen Farben helfen dir, Bereiche zu unterscheiden. Die Grenzen sind Näherungen.</p>
-        <div id="areas" class="areas" role="group" aria-label="Spektralbereich wählen"></div>
-        <label class="area-picker">Spektralbereich wählen <select id="area-select"></select></label>
       </div>
-      <div class="readout">
-        <dl class="metrics" aria-label="Werte an der gewählten Stelle">
-          <div><dt>Wellenlänge λ</dt><dd id="metric-wavelength"></dd></div>
-          <div><dt>Frequenz f</dt><dd id="metric-frequency"></dd></div>
-          <div><dt>Energie pro Photon</dt><dd id="metric-energy"></dd></div>
-        </dl>
-        <details class="scale-help">
-          <summary>Zehnerpotenzen lesen</summary>
-          <p>10³ bedeutet 1.000, 10⁶ bedeutet eine Million und 10⁻³ bedeutet ein Tausendstel. Auf der logarithmischen Skala bedeutet ein Schritt von 10³ zu 10⁶ eine Vergrößerung um den Faktor 1.000.</p>
-          <p>Im Vakuum gilt λ = c / f. Die Photonenenergie folgt aus E = h · f. Ein Elektronenvolt (eV) ist eine kleine Energieeinheit.</p>
-        </details>
-      </div>
+      <p class="ebene-hinweis" id="ebene-hinweis" hidden></p>
 
-      <section class="lab" id="versuch" aria-labelledby="frage">
-        <div class="lab-head">
-          <div><h2 id="frage">Welche Welle kommt zuerst an?</h2><p>Zwei Signale starten gleichzeitig im Vakuum. Wähle eine Frequenz für B und beobachte die Spitzen der beiden Signale.</p></div>
-          <div class="seg" role="group" aria-label="Frequenz von B"><button data-mode="0" aria-pressed="false">Gleiche Frequenz</button><button data-mode="1" aria-pressed="true">Doppelte Frequenz</button></div>
+      <div class="bereiche" id="bereiche" role="group" aria-label="Spektralbereich wählen"></div>
+      <label class="auswahl bereich-auswahl"><span class="unsichtbar">Spektralbereich wählen</span><select id="bereich-auswahl"></select></label>
+
+      <details class="hilfe">
+        <summary>Zehnerpotenzen lesen</summary>
+        <div class="hilfe-inhalt">
+          <p>Jeder Schritt auf der Skala ist ein Faktor 10. Von 10³ zu 10⁶ wird ein Wert also 1000-mal größer. So passen Radiowellen, die so lang wie ein Fußballfeld sind, und Gammastrahlung, die kleiner als ein Atom ist, auf dasselbe Band.</p>
+          <dl class="potenzen">
+            <div><dt>10³</dt><dd>1000</dd></div>
+            <div><dt>10⁰</dt><dd>1</dd></div>
+            <div><dt>10⁻³ m</dt><dd>1 mm</dd></div>
+            <div><dt>10⁻⁶ m</dt><dd>1 µm</dd></div>
+            <div><dt>10⁻⁹ m</dt><dd>1 nm</dd></div>
+          </dl>
+          <p>Im Vakuum gilt λ = c / f und E = h · f. Je kürzer die Welle, desto höher Frequenz und Energie.</p>
         </div>
-        <canvas id="experiment" width="1440" height="440" role="img"></canvas>
-        <div class="player">
-          <button id="play">Abspielen</button>
-          <input type="range" min="0" max="1000" value="400" id="time" aria-label="Zeit im Versuch">
-          <button id="reset">Zurücksetzen</button>
-        </div>
-        <p id="observation" role="status"></p>
-        <details><summary>Wie lässt sich das erklären?</summary>
-          <p>Die Frequenz gibt an, wie oft das elektrische Feld an einem Ort pro Sekunde schwingt. Bei doppelter Frequenz halbiert sich im Vakuum der Abstand zwischen den Wellenbergen. Beide Signale legen in derselben Zeit dieselbe Strecke zurück. Die Kurve zeigt das elektrische Feld. Die Bewegung läuft in Zeitlupe.</p>
-        </details>
-      </section>
-      <article class="example" aria-labelledby="example-title">
-        <canvas id="scene" width="500" height="230" aria-hidden="true"></canvas>
-        <div class="example-text" aria-live="polite">
-          <p class="topic" id="example-topic">Im Alltag</p>
-          <h2 id="example-title"></h2>
-          <p id="example-text"></p>
-        </div>
-      </article>
+      </details>
     </section>
-    <section class="learning prism" aria-labelledby="prism-title">
-      <div class="prism-copy">
-        <h2 id="prism-title">Licht durch ein Prisma</h2>
-        <p>Ein Prisma lenkt kurzwelliges violettes Licht stärker ab als langwelliges rotes Licht. So wird weißes Licht in seine Farben aufgefächert.</p>
-        <button id="prism-play" type="button">Licht aufspalten</button>
-      </div>
-      <div>
-        <canvas id="prism" width="630" height="230" role="img" aria-label="Ein Prisma zerlegt einen weißen Strahl in Spektralfarben."></canvas>
-        <label class="slider-label" for="visible"><span>Farbe wählen</span><output id="visible-output" for="visible">550 nm</output></label>
-        <input id="visible" type="range" min="380" max="750" value="550" step="1">
-        <div class="visible-labels"><span>380 nm · Violett</span><span>750 nm · Rot</span></div>
+
+    <section class="szene spalte" aria-labelledby="szene-titel">
+      <figure class="szene-bild" id="szene-bild" aria-hidden="true"></figure>
+      <div class="szene-text" aria-live="polite">
+        <p class="kicker" id="szene-kicker">Im Alltag</p>
+        <h2 id="szene-titel"></h2>
+        <p id="szene-satz"></p>
+        <p class="szene-mass" id="szene-mass"></p>
       </div>
     </section>
-    <section class="learning" aria-labelledby="lernweg">
-      <h2 id="lernweg">Vom Radio zum Licht</h2>
-      <ol class="steps">
-        <li><strong>Vergleichen</strong><span>Wähle Radiowellen und sichtbares Licht. Bei welchem Bereich liegen die Wellenberge dichter beieinander?</span></li>
-        <li><strong>Umschalten</strong><span>Zeige nacheinander Wellenlänge und Frequenz. Bewege den Regler nach rechts und vergleiche die Zahlen.</span></li>
-        <li><strong>Einordnen</strong><span>Wähle „Atmosphäre“. Welche Bereiche können vom Boden aus gut beobachtet werden?</span></li>
-      </ol>
+
+    <section class="abschnitt spalte prisma" aria-labelledby="prisma-titel">
+      <div class="prisma-text">
+        <p class="kicker">Vergrößert</p>
+        <h2 id="prisma-titel">Sichtbares Licht</h2>
+        <p>Nur ein schmaler Streifen des Bands ist für unsere Augen sichtbar: 380 bis 750 Nanometer. Ein Prisma lenkt kurzwelliges Violett stärker ab als langwelliges Rot und fächert weißes Licht auf.</p>
+        <label class="regler-zeile" for="farbe"><span>Farbe wählen</span><output id="farbe-wert" for="farbe">550 nm</output></label>
+        <input id="farbe" class="farbregler" type="range" min="380" max="750" value="550" step="1">
+        <div class="regler-enden"><span>380 nm · Violett</span><span>750 nm · Rot</span></div>
+        <button type="button" class="knopf" id="prisma-start">Licht aufspalten</button>
+      </div>
+      <canvas id="prisma" class="prisma-bild" role="img" aria-label="Ein Prisma zerlegt einen weißen Lichtstrahl in die Spektralfarben."></canvas>
     </section>
-    <section class="learning practice" id="uebung" aria-labelledby="quiz-title">
-      <h2 id="quiz-title">Üben</h2>
-      <p id="quiz-prompt"></p>
-      <div id="quiz-options" class="quiz-options" role="group" aria-label="Antwort auswählen"></div>
-      <div class="quiz-bottom"><p id="quiz-feedback" role="status"></p><button id="quiz-next" type="button" hidden>Weiter</button></div>
+
+    <section class="abschnitt spalte" id="versuch" aria-labelledby="frage">
+      <div class="abschnitt-kopf">
+        <div>
+          <p class="kicker">Versuch</p>
+          <h2 id="frage">Welche Welle kommt zuerst an?</h2>
+          <p>Zwei Signale starten gleichzeitig im Vakuum. Wähle eine Frequenz für B und beobachte die Spitzen der beiden Signale.</p>
+        </div>
+        <div class="segmente zwei" role="group" aria-label="Frequenz von B"><button type="button" class="knopf" data-mode="0" aria-pressed="false">Gleiche Frequenz</button><button type="button" class="knopf" data-mode="1" aria-pressed="true">Doppelte Frequenz</button></div>
+      </div>
+      <canvas id="experiment" class="versuch-bild" role="img"></canvas>
+      <div class="spieler">
+        <button type="button" class="knopf hell" id="play">Abspielen</button>
+        <input type="range" min="0" max="1000" value="400" id="time" aria-label="Zeit im Versuch">
+        <button type="button" class="knopf" id="reset">Zurücksetzen</button>
+      </div>
+      <p id="observation" class="beobachtung" role="status"></p>
+      <details class="hilfe">
+        <summary>Wie lässt sich das erklären?</summary>
+        <div class="hilfe-inhalt"><p>Die Frequenz gibt an, wie oft das elektrische Feld an einem Ort pro Sekunde schwingt. Bei doppelter Frequenz halbiert sich im Vakuum der Abstand zwischen den Wellenbergen. Beide Signale legen in derselben Zeit dieselbe Strecke zurück: Alle elektromagnetischen Wellen sind im Vakuum gleich schnell. Deshalb wandert auch die Welle oben bei jeder Wellenlänge gleich schnell.</p></div>
+      </details>
     </section>
-    <section class="learning" id="stolpersteine" aria-labelledby="myth-title">
-      <h2 id="myth-title">Stolpersteine <span>Stimmt das?</span></h2>
-      <div id="myths" class="myths"></div>
+
+    <section class="abschnitt spalte" id="uebung" aria-labelledby="ueben-titel">
+      <div class="abschnitt-kopf">
+        <div>
+          <p class="kicker">Üben</p>
+          <h2 id="ueben-titel">Wo liegt das im Band?</h2>
+        </div>
+        <p class="punkte" id="punkte" aria-live="polite">0 / 0</p>
+      </div>
+      <p class="frage" id="quiz-frage"></p>
+      <canvas id="quiz-band" class="quiz-band" tabindex="0" role="listbox" aria-label="Antwort im Band antippen, mit Pfeiltasten wählen und mit Eingabetaste bestätigen"></canvas>
+      <div class="quiz-wahl" id="quiz-wahl" role="group" aria-label="Antwort auswählen"></div>
+      <div class="quiz-fuss"><p id="quiz-rueckmeldung" role="status"></p><button type="button" class="knopf hell" id="quiz-weiter" hidden>Weiter</button></div>
+    </section>
+
+    <section class="abschnitt spalte" id="stolpersteine" aria-labelledby="mythen-titel">
+      <p class="kicker">Stolpersteine</p>
+      <h2 id="mythen-titel">Stimmt das?</h2>
+      <p class="abschnitt-lead">Diese Sätze hört man oft. Entscheide zuerst selbst, dann deck auf.</p>
+      <div class="mythen" id="mythen"></div>
     </section>
   </main>
-  <footer class="wrap">Fachliche Grundlagen <a href="https://science.nasa.gov/ems/01_intro/">NASA</a> und <a href="https://openstax.org/books/physics/pages/15-1-the-electromagnetic-spectrum">OpenStax Physics</a></footer>
+  <footer class="fuss spalte">Daten und Grundlagen: <a href="https://science.nasa.gov/ems/01_intro/">NASA, Tour of the Electromagnetic Spectrum</a> und <a href="https://openstax.org/books/physics/pages/15-1-the-electromagnetic-spectrum">OpenStax Physics</a>. Bereichsgrenzen sind Näherungen.</footer>
 </body>
 </html>
