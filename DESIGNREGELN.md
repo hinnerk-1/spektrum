@@ -11,6 +11,7 @@
 - Gemeinsame Abstände in 4, 8, 12, 16, 24, 32 und 48 px. Kanten und Reihen ausrichten. Knöpfe in derselben Gruppe haben gemeinsame Grundlinien und mindestens 44 px Höhe.
 - Navigation und Abschnittsbezeichnungen konsistent halten. Auswahlelemente liegen neben oder unter dem Modell. Texte stehen auf ruhigen Flächen mit mindestens 4,5:1 Kontrast. Flattersatz und deutsche Silbentrennung verwenden.
 - Auf dem Handy nutzt das Modell die verfügbare Breite. Lange Auswahlen als Menü anbieten. Alle Funktionen bleiben über die Tastatur bedienbar, der Fokus ist sichtbar und die Einstellung für reduzierte Bewegung wird berücksichtigt.
+- Ein Blick, ohne Scrollen: Modell, Steuerung und Wirkung einer Einstellung (Name im Modell als Etikett, Beispielbild, Werte) stehen zusammen auf dem ersten Bildschirm, am Rechner wie am Handy. Das Mausrad scrollt immer die Seite; Zoom nur über Knöpfe, Strg/⌘ + Mausrad oder zwei Finger.
 - Auf 390 px, iPad hoch 820 × 1180 und iPad quer 1180 × 820 mit Bildschirmfotos prüfen. Auch Bedienpfade und Texte bei kleinen Breiten kontrollieren.
 
 ## Bildsprache
