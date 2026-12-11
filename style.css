@@ -25,6 +25,7 @@ h2 span { color:var(--muted); font-weight:400; }
 .lead { color:var(--muted); margin:12px 0 0; max-width:75ch; }
 p,li { hyphens:auto; text-wrap:pretty; }
 button,select { color:var(--ink); font:700 .88rem var(--body); border:1px solid #4a5873; border-radius:8px; background:var(--surface); min-height:44px; padding:8px 12px; }
+select { appearance:none; padding-right:32px; background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%); background-position:right 16px center,right 11px center; background-size:5px 5px; background-repeat:no-repeat; }
 button,summary,select { cursor:pointer; touch-action:manipulation; }
 button:hover { border-color:#9bbdda; background:#242e44; }
 button[aria-pressed=true] { color:var(--accent-ink); background:var(--accent); border-color:var(--accent); }
