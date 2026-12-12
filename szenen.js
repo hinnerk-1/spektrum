@@ -255,19 +255,3 @@ const SZENEN = {
     `, `<linearGradient id="raum" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2428"/><stop offset="1" stop-color="#16323a"/></linearGradient>
         <linearGradient id="geraet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd8dc"/><stop offset="1" stop-color="#8c9ba2"/></linearGradient>`)
 };
-
-// Erklärbilder für die Stolpersteine (280 × 120)
-function erklaerBild(nr) {
-  const t = (x, y, s, a = "middle", f = "#c9d3ea") => `<text x="${x}" y="${y}" text-anchor="${a}" font-family="DM Mono, monospace" font-size="11" fill="${f}">${s}</text>`;
-  const welle = (y, n, farbe) => { let d = `M20 ${y}`; for (let x = 0; x <= 180; x += 2) d += ` L ${20 + x} ${y - Math.sin(x / 180 * n * Math.PI * 2) * 12}`; return `<path d="${d}" fill="none" stroke="${farbe}" stroke-width="2"/>`; };
-  const mini = (y, h = 18) => { let s = ""; for (let i = 0; i < 240; i += 2) { const p = P_MIN + i / 240 * 18; s += `<rect x="${20 + i}" y="${y}" width="2.4" height="${h}" fill="${farbeBei(p)}"/>`; } return s; };
-  const bilder = [
-    () => welle(34, 4, "#84e4dd") + welle(84, 8, "#ffbd86") + `<line x1="200" y1="14" x2="200" y2="106" stroke="#fff" stroke-dasharray="3 3"/>` + t(212, 56, "beide", "start", "#fff") + t(212, 70, "gleich-", "start", "#fff") + t(212, 84, "zeitig", "start", "#fff"),
-    () => mini(44, 24) + `<path d="M50 40 v-14 M 177 40 v-14" stroke="#fff"/>` + t(50, 20, "Radio") + t(177, 20, "Licht") + t(140, 92, "ein Band, eine Art Welle"),
-    () => ["Energie je Photon", "Intensität", "Dauer"].map((s, i) => `<rect x="${12 + i * 88}" y="40" width="80" height="34" rx="6" fill="none" stroke="#9fb0d0"/>` + t(52 + i * 88, 61, s.length > 10 ? s.split(" ")[0] : s)).join("") + t(140, 100, "Die Wirkung hängt von mehreren Dingen ab"),
-    () => `<line x1="20" y1="70" x2="260" y2="70" stroke="#5d6b88"/>` + `<circle cx="60" cy="70" r="4" fill="hsl(204 70% 72%)"/><circle cx="220" cy="70" r="12" fill="hsl(214 70% 80%)"/>` + t(60, 52, "Handy") + t(60, 96, "≈ 0,00001 eV") + t(220, 44, "Röntgen") + t(220, 100, "≈ 10 000 eV"),
-    () => `<line x1="34" y1="80" x2="82" y2="92" stroke="#704426" stroke-width="7" stroke-linecap="round"/><path d="M58 26 C 68 42 78 52 76 68 C 75 79 68 84 58 84 C 48 84 41 79 40 68 C 38 54 47 46 50 38 C 51 44 53 46 58 26 Z" fill="#e85626"/><path d="M58 42 C 66 53 71 61 69 71 C 68 79 64 82 58 82 C 52 82 48 79 47 71 C 45 61 52 53 58 42 Z" fill="#ff9933"/><path d="M58 58 C 63 65 65 71 63 77 C 62 80 60 81 58 81 C 56 81 54 80 53 77 C 51 71 53 65 58 58 Z" fill="#ffe27a"/><line x1="32" y1="92" x2="84" y2="80" stroke="#965d35" stroke-width="7" stroke-linecap="round"/>` + [0, 1, 2].map(i => `<path d="M100 ${52 + i * 14} q 10 -8 20 0 t 20 0 t 20 0 t 20 0 t 20 0" fill="none" stroke="hsl(14 80% 70%)" stroke-width="2"/>`).join("") + `<path d="M220 50 c 20 0 30 20 20 46 h-24Z" fill="#c48f6e"/>` + t(140, 110, "Infrarot – ohne Berührung"),
-    () => mini(40, 24) + `<rect x="179" y="36" width="21" height="32" fill="none" stroke="#fff"/>` + t(189.5, 26, "UV", "middle", "#fff") + t(140, 96, "kürzer als Violett – für uns unsichtbar")
-  ];
-  return `<svg viewBox="0 0 280 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${bilder[nr]()}</svg>`;
-}

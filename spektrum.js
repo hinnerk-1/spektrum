@@ -4,7 +4,7 @@
 const ALLTAG = {
   radio: { titel: "UKW-Sender und Radio", satz: "Ein UKW-Sender strahlt Radiowellen um 100 MHz ab. Das Radio fängt einen winzigen Teil davon auf und macht Musik daraus. Mobilfunk liegt schon bei den Mikrowellen." },
   microwave: { titel: "Mikrowellenherd", satz: "Im Herd schwingt das elektrische Feld milliardenfach pro Sekunde hin und her. Wassermoleküle im Essen nehmen dabei Energie auf – der Tee wird warm." },
-  infrared: { titel: "Wärmebildkamera", satz: "Alles Warme sendet Infrarotstrahlung aus, auch du. Die Kamera misst sie und färbt warme Stellen hell und kalte dunkel." },
+  infrared: { titel: "Wärmebildkamera", satz: "Alles Warme sendet Infrarotstrahlung aus, auch du und ein Lagerfeuer. Die Kamera misst sie und färbt warme Stellen hell und kalte dunkel." },
   visible: { titel: "Regenbogen", satz: "Regentropfen lenken jede Wellenlänge etwas anders ab. So zerfällt Sonnenlicht in die Farben von Rot bis Violett." },
   ultraviolet: { titel: "Sonnencreme", satz: "Die Sonne schickt auch ultraviolette Strahlung. Du siehst sie nicht, aber sie kann einen Sonnenbrand auslösen. Sonnencreme hält einen Teil davon ab." },
   xray: { titel: "Röntgenbild", satz: "Röntgenstrahlung geht durch weiches Gewebe leichter hindurch als durch Knochen. Hinter den Knochen bleibt der Film hell – so entsteht das Bild der Hand." },
@@ -164,6 +164,22 @@ function zeichne() {
     ctx.fillText(sperrText, sx, mass.bandY + 8);
   }
 
+  // Ionisierungsgrenze (Richtwert 10 eV) immer sichtbar: gestrichelt durch das Band
+  if (z.ebene === "spectrum") {
+    const gx = xAus(IONISIEREND_AB);
+    ctx.save();
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = "rgba(255,255,255,.55)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(gx, mass.bandY + 2); ctx.lineTo(gx, mass.bandY + mass.bandH - 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `500 ${mass.klein ? 9 : 10}px "DM Mono", monospace`;
+    ctx.fillStyle = "rgba(255,255,255,.8)";
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    if (!mass.klein) ctx.fillText("10 eV", gx + 4, mass.bandY + mass.bandH - 6);
+    ctx.restore();
+  }
+
   // Leuchten an der gewählten Stelle
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
@@ -251,6 +267,11 @@ function aktualisieren() {
     $("szene-satz").textContent = a.satz;
     $("bereich-auswahl").value = b.id;
   }
+  const nm = l * 1e9, sichtbarAuge = nm >= 380 && nm <= 750;
+  $("fakt-auge").textContent = sichtbarAuge ? "sichtbar" : "unsichtbar";
+  $("fakt-auge").className = sichtbarAuge ? "nein" : "";
+  $("fakt-ion").textContent = e >= 10 ? "ja · > 10 eV" : "nein · < 10 eV";
+  $("fakt-ion").className = e >= 10 ? "ja" : "nein";
   $("szene-mass").textContent = `Wellenlänge hier: ${wellenlaenge(l)} · ganzer Bereich: ${SPANNE[b.id]}`;
   if (b.id === "visible") {
     const nm = Math.round(l * 1e9);
@@ -473,20 +494,45 @@ $("quiz-weiter").addEventListener("click", () => {
   (FRAGEN[quiz.nr].bereich ? quizBand : $("quiz-wahl").querySelector("button"))?.focus();
 });
 
-// Stolpersteine ----------------------------------------------------------------------------
+// Stolpersteine: jede Karte stellt das Modell passend ein -------------------------------------
+const zumHelden = () => document.querySelector(".held").scrollIntoView({ behavior: ruhig.matches ? "auto" : "smooth", block: "start" });
+let fahrt = 0;
+function fahre(von, nach, dauer = 3200) {
+  cancelAnimationFrame(fahrt);
+  if (ruhig.matches) return setze(nach);
+  const start = performance.now();
+  const schritt = t => {
+    const q = Math.min(1, (t - start) / dauer), e = q < .5 ? 2 * q * q : 1 - (-2 * q + 2) ** 2 / 2;
+    setze(von + (nach - von) * e);
+    if (q < 1) fahrt = requestAnimationFrame(schritt);
+  };
+  setze(von);
+  fahrt = requestAnimationFrame(schritt);
+}
+function ebeneSetzen(w) { $("ebene").value = w; $("ebene").dispatchEvent(new Event("change")); }
+const PRUEFEN = [
+  () => { // Frequenz und Tempo: der Versuch läuft von vorn
+    $("versuch").scrollIntoView({ behavior: ruhig.matches ? "auto" : "smooth", block: "start" });
+    document.querySelector('[data-mode="1"]').click();
+    $("reset").click();
+    if (!ruhig.matches) setTimeout(() => $("play").click(), 500);
+  },
+  () => { skalaSetzen("wavelength"); ebeneSetzen("spectrum"); zumHelden(); fahre(pAtLambda(3), pAtLambda(550e-9)); }, // Radiowellen → Licht in einer Fahrt
+  () => { ebeneSetzen("ion"); setze(9); zumHelden(); },
+  () => { skalaSetzen("energy"); ebeneSetzen("ion"); zumHelden(); fahre(9.3, pAtEnergy(30e3)); }, // 2 GHz → Röntgen
+  () => { skalaSetzen("wavelength"); ebeneSetzen("spectrum"); setze(pAtLambda(10e-6)); zumHelden(); },
+  () => { skalaSetzen("wavelength"); ebeneSetzen("spectrum"); setze(pAtLambda(300e-9)); zumHelden(); }
+];
 MYTHEN.forEach(([satz, antwort, urteil], i) => {
   const karte = document.createElement("article");
   karte.className = "mythos";
   const id = "mythos-" + i;
   karte.innerHTML = `<blockquote>${urteil ? satz : `„${satz}“`}</blockquote>
-    <button type="button" class="knopf" aria-expanded="false" aria-controls="${id}">Aufdecken</button>
-    <div class="aufgedeckt" id="${id}" hidden>${erklaerBild(i)}<p class="urteil${urteil ? " antwort" : ""}">${urteil || "Stimmt nicht"}</p><p>${antwort}</p></div>`;
-  const knopf = karte.querySelector("button");
-  knopf.addEventListener("click", () => {
-    const offen = knopf.getAttribute("aria-expanded") === "true";
-    knopf.setAttribute("aria-expanded", String(!offen));
-    knopf.textContent = offen ? "Aufdecken" : "Zudecken";
-    karte.querySelector(".aufgedeckt").hidden = offen;
+    <button type="button" class="knopf" aria-controls="${id}">Im Modell prüfen</button>
+    <div class="aufgedeckt" id="${id}" hidden><p class="urteil${urteil ? " antwort" : ""}">${urteil || "Stimmt nicht"}</p><p>${antwort}</p></div>`;
+  karte.querySelector("button").addEventListener("click", () => {
+    karte.querySelector(".aufgedeckt").hidden = false;
+    PRUEFEN[i]();
   });
   $("mythen").append(karte);
 });

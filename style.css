@@ -98,6 +98,11 @@ a { color: var(--text); text-underline-offset: 3px; }
 .ablesung dd { margin: 4px 0 0; font: 400 clamp(13px, 1.3vw, 18px)/24px var(--mono); letter-spacing: -.02em; white-space: nowrap; }
 .ablesung > div.an dd { color: #fff; text-shadow: 0 0 18px color-mix(in srgb, var(--farbe) 60%, transparent); }
 .ablesung > div.an { box-shadow: inset 0 -2px 0 var(--farbe); }
+.ablesung > div.fakt { border-top: 1px solid var(--linie); padding-block: 8px; }
+.ablesung > div.fakt:nth-of-type(4) { border-left: 0; }
+.ablesung > div.fakt dd { font-size: 13px; line-height: 20px; margin-top: 2px; white-space: normal; }
+.ablesung > div.fakt dd.ja { color: #ffb4b4; }
+.ablesung > div.fakt dd.nein { color: #9ff0c0; }
 .ebene-hinweis { margin: 0; padding: 8px 12px; border-left: 2px solid var(--farbe); background: var(--flaeche); color: var(--leise); font-size: 14px; line-height: 20px; border-radius: 0 8px 8px 0; }
 
 /* Unter dem Helden */
