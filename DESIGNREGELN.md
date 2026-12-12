@@ -24,6 +24,6 @@ Der gemeinsame Bezugspunkt sind die [Designregeln des NW-Modellbaukastens](https
 
 Statische Dateien und relative Pfade für GitHub Pages. Vor einer Übergabe Stand, Prüfungen und offene Punkte in `AUFTRAG.md` aktualisieren.
 
-## Räumliche Modelle
+## Animationen und Bewegung
 
-Eine verstellbare räumliche Ansicht macht Strukturen oder Richtungen sichtbar. Die Ausgangslage lässt sich mit dem Winkelregler wiederfinden. Bewegungen zeigen einen fachlichen Zusammenhang und lassen sich anhalten oder schrittweise betrachten.
+Bewegungen zeigen einen fachlichen Zusammenhang (z. B. gleiche Ausbreitungsgeschwindigkeit im Vakuum) und lassen sich anhalten, über Zeitleisten direkt steuern oder bei reduzierter Bewegung schrittweise betrachten.

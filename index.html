@@ -133,7 +133,7 @@
         <p class="punkte" aria-live="polite"><span class="kicker">Sofort richtig</span><span id="punkte">0 / 0</span></p>
       </div>
       <p class="frage" id="quiz-frage"></p>
-      <canvas id="quiz-band" class="quiz-band" tabindex="0" role="listbox" aria-label="Bereich im Band antippen oder mit Pfeiltasten wählen, mit Eingabetaste prüfen"></canvas>
+      <canvas id="quiz-band" class="quiz-band" tabindex="0" role="application" aria-label="Bereich im Band antippen oder mit Pfeiltasten wählen, mit Eingabetaste prüfen"></canvas>
       <div class="quiz-wahl" id="quiz-wahl" role="group" aria-label="Antwort auswählen"></div>
       <div class="quiz-fuss"><p id="quiz-rueckmeldung" role="status"></p><button type="button" class="knopf hell" id="quiz-pruefen" hidden>Prüfen</button><button type="button" class="knopf hell" id="quiz-weiter" hidden>Weiter</button></div>
     </section>
@@ -147,6 +147,6 @@
   </main>
   <footer class="fuss spalte">Daten und Grundlagen: <a href="https://science.nasa.gov/ems/01_intro/">NASA, Tour of the Electromagnetic Spectrum</a> und <a href="https://openstax.org/books/physics/pages/15-1-the-electromagnetic-spectrum">OpenStax Physics</a>. Bereichsgrenzen sind Näherungen.</footer>
 <script>/* iOS: Doppeltipp-Zoom sicher abfangen (auch in Apps); der zweite Tipp wirkt trotzdem */
-{let t0=0;document.addEventListener('touchend',e=>{if(e.touches.length)return;const n=performance.now(),el=e.target;if(n-t0<380&&!el.closest('input,textarea,select,canvas')){e.preventDefault();el.click&&el.click()}t0=n},{passive:false})}</script>
+{let t0=0,sx=0,sy=0;document.addEventListener('touchstart',e=>{if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});document.addEventListener('touchend',e=>{if(e.touches.length)return;const c=e.changedTouches[0];if(c&&Math.hypot(c.clientX-sx,c.clientY-sy)>=10)return;const n=performance.now(),el=e.target.nodeType===1?e.target:e.target.parentElement;if(n-t0<380&&el&&!el.closest('input,textarea,select,canvas')){e.preventDefault();(el.closest('button,a,summary,label,[role=button]')||el).click?.()}t0=n},{passive:false})}</script>
 </body>
 </html>

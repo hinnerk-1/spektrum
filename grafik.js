@@ -150,22 +150,27 @@ function zeichneBand(ctx, x, y, w, h, { ebene, aktiv }) {
     ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); ctx.stroke();
     ctx.setLineDash([]);
   } else if (ebene === "air") {
-    // Blockiert: dunkler Nebel. Fenster bleiben hell.
-    ctx.fillStyle = "rgba(6,8,15,.78)";
-    ctx.fillRect(x, y, w, h);
-    ctx.save();
-    ctx.globalCompositeOperation = "destination-out";
+    // Blockiert: dunkler Nebel auf Hilfs-Canvas, damit Fenster das Band hell durchlassen.
+    const dpr = Math.min(3, devicePixelRatio || 1);
+    const nebel = document.createElement("canvas");
+    nebel.width = Math.max(1, Math.round(w * dpr));
+    nebel.height = Math.max(1, Math.round(h * dpr));
+    const nc = nebel.getContext("2d");
+    nc.scale(dpr, dpr);
+    nc.fillStyle = "rgba(6,8,15,.78)";
+    nc.fillRect(0, 0, w, h);
+    nc.globalCompositeOperation = "destination-out";
     FENSTER.forEach(([a, b, d]) => {
-      const ax = px(a), bx = px(b);
-      const g = ctx.createLinearGradient(ax, 0, bx, 0);
+      const ax = px(a) - x, bx = px(b) - x;
+      const g = nc.createLinearGradient(ax, 0, bx, 0);
       g.addColorStop(0, "rgba(0,0,0,0)");
       g.addColorStop(.15, `rgba(0,0,0,${d})`);
       g.addColorStop(.85, `rgba(0,0,0,${d})`);
       g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(ax - 2, y, bx - ax + 4, h);
+      nc.fillStyle = g;
+      nc.fillRect(ax - 2, 0, bx - ax + 4, h);
     });
-    ctx.restore();
+    ctx.drawImage(nebel, x, y, w, h);
   }
 
   // Glas: oben Glanz, unten Schatten
@@ -326,7 +331,10 @@ function zeichnePrisma(canvas, nm, fortschritt) {
   ctx.translate(ox, oy);
   ctx.scale(s, s);
   const P = [[330, 40], [240, 230], [420, 230]];
-  const ein = [252, 150], aus = [372, 168];
+  const punktAuf = (a, b, q) => [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q];
+  const ein = punktAuf(P[0], P[1], .46);
+  const ausVon = l => punktAuf(P[0], P[2], .50 + (750 - l) / 370 * .09);
+  const ausRot = ausVon(750), ausViolett = ausVon(380);
 
   // Lichtschein auf dem Tisch
   const tisch = ctx.createLinearGradient(0, 230, 0, 280);
@@ -335,30 +343,37 @@ function zeichnePrisma(canvas, nm, fortschritt) {
   ctx.fillStyle = tisch;
   ctx.fillRect(0, 230, 640, 50);
 
-  // weißer Strahl
+  // weißer Strahl und innerer Fächer im Glas
   const strahl = (a, b, farbe, breite, blur) => {
     ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b);
     ctx.strokeStyle = farbe; ctx.lineWidth = breite; ctx.shadowColor = farbe; ctx.shadowBlur = blur; ctx.stroke(); ctx.shadowBlur = 0;
   };
   ctx.globalCompositeOperation = "lighter";
-  strahl([10, 128], ein, "rgba(255,255,255,.95)", 4, 16);
-  strahl(ein, aus, "rgba(255,255,255,.35)", 5, 10);
+  strahl([10, 148], ein, "rgba(255,255,255,.95)", 4, 16);
+  ctx.beginPath();
+  ctx.moveTo(...ein); ctx.lineTo(...ausRot); ctx.lineTo(...ausViolett); ctx.closePath();
+  ctx.fillStyle = "rgba(255,255,255,.22)";
+  ctx.fill();
 
-  // Fächer: Violett wird stärker abgelenkt als Rot
+  // Fächer: alle Farben brechen zur Basis hin, Violett stärker als Rot
   const t = fortschritt;
-  const winkelVon = l => -.02 + (750 - l) / 370 * .3;
+  const winkelVon = l => .16 + (750 - l) / 370 * .30;
   ctx.globalCompositeOperation = "source-over";
   for (let l = 380; l <= 750; l += 2) {
-    const wl = winkelVon(l), len = 250 * t;
+    const aus = ausVon(l), wl = winkelVon(l), len = 240 * t;
+    ctx.globalAlpha = .2;
+    strahl(ein, aus, lightColor(l), 1.5, 0);
     ctx.globalAlpha = .55;
     strahl(aus, [aus[0] + Math.cos(wl) * len, aus[1] + Math.sin(wl) * len], lightColor(l), 3, 0);
   }
   ctx.globalAlpha = 1;
-  const wk = winkelVon(nm);
-  const len = 258 * t;
+  const aus = ausVon(nm), wk = winkelVon(nm);
+  const len = 248 * t;
+  const ziel = [aus[0] + Math.cos(wk) * len, aus[1] + Math.sin(wk) * len];
   ctx.globalCompositeOperation = "lighter";
-  strahl(aus, [aus[0] + Math.cos(wk) * len, aus[1] + Math.sin(wk) * len], lightColor(nm), 3, 16);
-  strahl(aus, [aus[0] + Math.cos(wk) * len, aus[1] + Math.sin(wk) * len], "rgba(255,255,255,.7)", 1, 0);
+  strahl(ein, aus, lightColor(nm), 2, 6);
+  strahl(aus, ziel, lightColor(nm), 3, 16);
+  strahl(aus, ziel, "rgba(255,255,255,.7)", 1, 0);
   ctx.globalCompositeOperation = "source-over";
 
   // Glaskörper
@@ -376,12 +391,12 @@ function zeichnePrisma(canvas, nm, fortschritt) {
   ctx.font = '500 13px "DM Mono", monospace';
   ctx.fillStyle = "#c9d3ea";
   ctx.textAlign = "left";
-  ctx.fillText("weißes Licht", 18, 112);
+  ctx.fillText("weißes Licht", 18, 126);
   if (t > .9) {
     ctx.textAlign = "right";
     ctx.fillStyle = "#eef2ff";
-    const ty = aus[1] + Math.sin(wk) * 258;
-    ctx.fillText(nm + " nm", 636, Math.max(24, Math.min(274, ty + (wk > .13 ? 18 : -10))));
+    const ty = aus[1] + Math.sin(wk) * 248;
+    ctx.fillText(nm + " nm", 636, Math.max(24, Math.min(272, ty + (wk > .31 ? 16 : -10))));
   }
   ctx.restore();
 }

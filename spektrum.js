@@ -30,7 +30,7 @@ const FRAGEN = [
   { frage: "Welche Strahlung misst eine Wärmebildkamera?", bereich: "infrared", hilfe: "Suche direkt neben dem roten Ende des Lichts.", gut: "Warme Körper strahlen vor allem im Infrarot." },
   { frage: "Ein Handy sendet bei 2 GHz. In welchem Feld unseres Bands liegt das Signal?", bereich: "microwave", hilfe: "Rechne λ = c / f: 3·10⁸ m/s geteilt durch 2·10⁹ Hz. Unsere Mikrowellen reichen von 1 mm bis 1 m.", gut: "Bei 2 GHz ist die Welle rund 15 cm lang. Das liegt im Feld Mikrowellen, auch wenn man Mobilfunk oft Funk nennt." },
   { frage: "Was wird zum Durchleuchten von Knochen genutzt?", bereich: "xray", hilfe: "Die Strahlung muss viel Energie haben, aber nicht die meiste.", gut: "Röntgenstrahlung durchdringt Gewebe, Knochen halten mehr davon auf." },
-  { frage: "Was wärmt den Tee im Herd?", bereich: "microwave", hilfe: "Der Name verrät es schon.", gut: "Mikrowellen geben Energie an Wassermoleküle ab." },
+  { frage: "Was wärmt den Tee im Mikrowellengerät?", bereich: "microwave", hilfe: "Der Name des Geräts verrät es schon.", gut: "Mikrowellen geben Energie an Wassermoleküle ab." },
   { frage: "Welche Strahlung kann Sonnenbrand auslösen?", bereich: "ultraviolet", hilfe: "Sie liegt jenseits von Violett.", gut: "Ultraviolett hat mehr Energie je Photon als sichtbares Licht." },
   { frage: "Was liegt zwischen Infrarot und Ultraviolett?", bereich: "visible", hilfe: "Es ist der schmale, leuchtende Streifen.", gut: "Sichtbares Licht ist nur ein winziger Teil des Bands." },
   { frage: "Was passiert mit der Frequenz, wenn die Wellenlänge kürzer wird?", wahl: ["Sie sinkt", "Sie bleibt gleich", "Sie steigt"], richtig: 2, hilfe: "Stell dir mehr Wellenberge auf derselben Strecke vor.", gut: "Im Vakuum gilt λ = c / f. Kürzere Welle heißt höhere Frequenz." },
@@ -158,7 +158,10 @@ function zeichne() {
     ctx.textBaseline = "top";
     ctx.textAlign = "center";
     ctx.fillText("Radiofenster", (xAus(FENSTER[0][0]) + xAus(FENSTER[0][1])) / 2, mass.bandY + 8);
-    ctx.fillText(mass.klein ? "blockiert" : "von der Luft geschluckt", (xAus(17) + xAus(21)) / 2, mass.bandY + 8);
+    const sperrText = mass.klein ? "blockiert" : "von der Luft geschluckt";
+    const tw = ctx.measureText(sperrText).width;
+    const sx = Math.min(w - tw / 2 - 10, (xAus(17) + xAus(21)) / 2);
+    ctx.fillText(sperrText, sx, mass.bandY + 8);
   }
 
   // Leuchten an der gewählten Stelle

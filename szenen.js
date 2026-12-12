@@ -44,18 +44,39 @@ const SZENEN = {
       <g stroke="#7f8aa3" stroke-width="1.6">${mast}<line x1="170" y1="40" x2="170" y2="80"/></g>
       <circle cx="170" cy="40" r="12" fill="#ff4a4a" filter="url(#glow)"/><circle cx="170" cy="40" r="4" fill="#ffb0a8"/>
       ${ringe}
-      <g transform="translate(430 120) rotate(8)">
-        <path d="M18 238 C 0 180 8 130 30 120 L 120 118 C 150 130 160 200 150 238 Z" fill="#c48f6e"/>
-        <rect x="20" y="0" width="112" height="208" rx="16" fill="#151a24" stroke="#4a5367" stroke-width="2"/>
-        <rect x="28" y="16" width="96" height="176" rx="8" fill="url(#display)"/>
-        <g fill="#e7f1ff">${[0, 1, 2, 3].map(i => `<rect x="${42 + i * 10}" y="${50 - i * 6}" width="6" height="${10 + i * 6}" rx="1"/>`).join("")}</g>
-        <text x="76" y="104" text-anchor="middle" font-family="DM Mono, monospace" font-size="13" fill="#e7f1ff">Radio 1</text>
-        <circle cx="76" cy="140" r="16" fill="none" stroke="#e7f1ff" stroke-width="2"/><path d="M71 132 L84 140 L71 148Z" fill="#e7f1ff"/>
-        <path d="M6 180 C 20 150 34 150 40 170 L 34 214 Z" fill="#d6a07e"/>
+      <g transform="translate(382 184)">
+        <ellipse cx="112" cy="138" rx="108" ry="8" fill="#000" opacity=".5" filter="url(#weich)"/>
+        <rect x="20" y="-6" width="12" height="8" rx="2" fill="#7a8396"/>
+        <line x1="26" y1="-4" x2="-4" y2="-50" stroke="#aeb8cc" stroke-width="4" stroke-linecap="round"/>
+        <line x1="-4" y1="-50" x2="-34" y2="-96" stroke="#d5deef" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="-34" cy="-96" r="10" fill="hsl(204 80% 75%)" opacity=".35" filter="url(#glow)"/>
+        <circle cx="-34" cy="-96" r="4" fill="#eef4ff"/>
+        <path d="M56 2 V -16 Q 56 -24 64 -24 H 160 Q 168 -24 168 -16 V 2" fill="none" stroke="#5c6475" stroke-width="6" stroke-linecap="round"/>
+        <path d="M56 2 V -16 Q 56 -24 64 -24 H 160 Q 168 -24 168 -16 V 2" fill="none" stroke="#9aa5bc" stroke-width="1.5" stroke-linecap="round" opacity=".5"/>
+        <rect x="18" y="135" width="22" height="4" rx="2" fill="#181d28"/>
+        <rect x="184" y="135" width="22" height="4" rx="2" fill="#181d28"/>
+        <rect x="0" y="0" width="224" height="136" rx="14" fill="url(#radioGehaeuse)" stroke="#5b6478" stroke-width="1.5"/>
+        <rect x="10" y="10" width="204" height="116" rx="8" fill="#121722" stroke="#2d3548"/>
+        <rect x="20" y="20" width="184" height="36" rx="5" fill="url(#skalaLicht)" stroke="#5f523a"/>
+        ${Array.from({ length: 21 }, (_, i) => `<line x1="${32 + i * 8}" y1="${i % 4 === 0 ? 42 : 45}" x2="${32 + i * 8}" y2="50" stroke="#f0dfb8" stroke-width="${i % 4 === 0 ? 1.4 : 1}" opacity=".85"/>`).join("")}
+        <text x="30" y="34" font-family="DM Mono, monospace" font-size="10" fill="#e8cfa0" opacity=".9">UKW</text>
+        <text x="194" y="35" text-anchor="end" font-family="DM Mono, monospace" font-size="13" font-weight="500" fill="#fff4d4">100,0 MHz</text>
+        <line x1="128" y1="22" x2="128" y2="54" stroke="#ff5247" stroke-width="2"/>
+        <rect x="20" y="20" width="184" height="14" rx="4" fill="#fff" opacity=".08"/>
+        <rect x="20" y="68" width="116" height="48" rx="6" fill="#0b0e16" stroke="#2f374a"/>
+        <circle cx="78" cy="92" r="20" fill="#171d2a"/>
+        ${[0, 1, 2, 3, 4, 5].map(i => `<rect x="28" y="${74 + i * 7}" width="100" height="3" rx="1.5" fill="#2b3345"/>`).join("")}
+        <circle cx="150" cy="74" r="3" fill="#6ef0a8"/>
+        <circle cx="150" cy="108" r="6" fill="#242b3a" stroke="#5c667d"/>
+        <circle cx="178" cy="92" r="21" fill="#1e2432" stroke="#6d778f" stroke-width="1.6"/>
+        <circle cx="178" cy="92" r="14" fill="url(#knopfGrad)" stroke="#4c556a"/>
+        <line x1="178" y1="79" x2="178" y2="87" stroke="#eef4ff" stroke-width="2.2" stroke-linecap="round"/>
       </g>
       ${schild("UKW-SENDER · RADIO")}
     `, `<linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081022"/><stop offset="1" stop-color="#1a2a48"/></linearGradient>
-        <linearGradient id="display" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d5f8f"/><stop offset="1" stop-color="#16304f"/></linearGradient>`);
+        <linearGradient id="radioGehaeuse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4454"/><stop offset="1" stop-color="#1e2430"/></linearGradient>
+        <linearGradient id="skalaLicht" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2e2618"/><stop offset=".5" stop-color="#5c4724"/><stop offset="1" stop-color="#2e2618"/></linearGradient>
+        <linearGradient id="knopfGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4d566b"/><stop offset="1" stop-color="#232938"/></linearGradient>`);
   },
 
   microwave: () => rahmen(`
@@ -242,11 +263,11 @@ function erklaerBild(nr) {
   const mini = (y, h = 18) => { let s = ""; for (let i = 0; i < 240; i += 2) { const p = P_MIN + i / 240 * 18; s += `<rect x="${20 + i}" y="${y}" width="2.4" height="${h}" fill="${farbeBei(p)}"/>`; } return s; };
   const bilder = [
     () => welle(34, 4, "#84e4dd") + welle(84, 8, "#ffbd86") + `<line x1="200" y1="14" x2="200" y2="106" stroke="#fff" stroke-dasharray="3 3"/>` + t(212, 56, "beide", "start", "#fff") + t(212, 70, "gleich-", "start", "#fff") + t(212, 84, "zeitig", "start", "#fff"),
-    () => mini(44, 24) + `<path d="M50 40 v-14 M 223 40 v-14" stroke="#fff"/>` + t(50, 20, "Radio") + t(223, 20, "Licht") + t(140, 92, "ein Band, eine Art Welle"),
+    () => mini(44, 24) + `<path d="M50 40 v-14 M 177 40 v-14" stroke="#fff"/>` + t(50, 20, "Radio") + t(177, 20, "Licht") + t(140, 92, "ein Band, eine Art Welle"),
     () => ["Energie je Photon", "Intensität", "Dauer"].map((s, i) => `<rect x="${12 + i * 88}" y="40" width="80" height="34" rx="6" fill="none" stroke="#9fb0d0"/>` + t(52 + i * 88, 61, s.length > 10 ? s.split(" ")[0] : s)).join("") + t(140, 100, "Die Wirkung hängt von mehreren Dingen ab"),
     () => `<line x1="20" y1="70" x2="260" y2="70" stroke="#5d6b88"/>` + `<circle cx="60" cy="70" r="4" fill="hsl(204 70% 72%)"/><circle cx="220" cy="70" r="12" fill="hsl(214 70% 80%)"/>` + t(60, 52, "Handy") + t(60, 96, "≈ 0,00001 eV") + t(220, 44, "Röntgen") + t(220, 100, "≈ 10 000 eV"),
-    () => `<path d="M40 50 h40 v36 q0 10 -10 10 h-20 q-10 0 -10 -10Z" fill="#e0442a"/>` + [0, 1, 2].map(i => `<path d="M100 ${52 + i * 14} q 10 -8 20 0 t 20 0 t 20 0 t 20 0 t 20 0" fill="none" stroke="hsl(14 80% 70%)" stroke-width="2"/>`).join("") + `<path d="M220 50 c 20 0 30 20 20 46 h-24Z" fill="#c48f6e"/>` + t(140, 110, "Infrarot – ohne Berührung"),
-    () => mini(40, 24).replace(/<rect[^>]*>/g, (m, o) => m) + `<rect x="156" y="36" width="34" height="32" fill="none" stroke="#fff"/>` + t(173, 26, "UV", "middle", "#fff") + t(140, 96, "kürzer als Violett – für uns unsichtbar")
+    () => `<line x1="34" y1="80" x2="82" y2="92" stroke="#704426" stroke-width="7" stroke-linecap="round"/><path d="M58 26 C 68 42 78 52 76 68 C 75 79 68 84 58 84 C 48 84 41 79 40 68 C 38 54 47 46 50 38 C 51 44 53 46 58 26 Z" fill="#e85626"/><path d="M58 42 C 66 53 71 61 69 71 C 68 79 64 82 58 82 C 52 82 48 79 47 71 C 45 61 52 53 58 42 Z" fill="#ff9933"/><path d="M58 58 C 63 65 65 71 63 77 C 62 80 60 81 58 81 C 56 81 54 80 53 77 C 51 71 53 65 58 58 Z" fill="#ffe27a"/><line x1="32" y1="92" x2="84" y2="80" stroke="#965d35" stroke-width="7" stroke-linecap="round"/>` + [0, 1, 2].map(i => `<path d="M100 ${52 + i * 14} q 10 -8 20 0 t 20 0 t 20 0 t 20 0 t 20 0" fill="none" stroke="hsl(14 80% 70%)" stroke-width="2"/>`).join("") + `<path d="M220 50 c 20 0 30 20 20 46 h-24Z" fill="#c48f6e"/>` + t(140, 110, "Infrarot – ohne Berührung"),
+    () => mini(40, 24) + `<rect x="179" y="36" width="21" height="32" fill="none" stroke="#fff"/>` + t(189.5, 26, "UV", "middle", "#fff") + t(140, 96, "kürzer als Violett – für uns unsichtbar")
   ];
   return `<svg viewBox="0 0 280 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${bilder[nr]()}</svg>`;
 }
