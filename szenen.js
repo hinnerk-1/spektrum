@@ -53,7 +53,7 @@ const SZENEN = {
         <circle cx="76" cy="140" r="16" fill="none" stroke="#e7f1ff" stroke-width="2"/><path d="M71 132 L84 140 L71 148Z" fill="#e7f1ff"/>
         <path d="M6 180 C 20 150 34 150 40 170 L 34 214 Z" fill="#d6a07e"/>
       </g>
-      ${schild("FUNKMAST · HANDY")}
+      ${schild("UKW-SENDER · RADIO")}
     `, `<linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081022"/><stop offset="1" stop-color="#1a2a48"/></linearGradient>
         <linearGradient id="display" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d5f8f"/><stop offset="1" stop-color="#16304f"/></linearGradient>`);
   },

@@ -2,7 +2,7 @@
 
 // Texte -----------------------------------------------------------------------------
 const ALLTAG = {
-  radio: { titel: "Funkmast und Handy", satz: "Ein Sendemast strahlt Radiowellen ab. Die Antenne im Handy oder Radio fängt einen winzigen Teil davon auf und macht daraus Musik, Sprache oder Daten." },
+  radio: { titel: "UKW-Sender und Radio", satz: "Ein UKW-Sender strahlt Radiowellen um 100 MHz ab. Das Radio fängt einen winzigen Teil davon auf und macht Musik daraus. Mobilfunk liegt schon bei den Mikrowellen." },
   microwave: { titel: "Mikrowellenherd", satz: "Im Herd schwingt das elektrische Feld milliardenfach pro Sekunde hin und her. Wassermoleküle im Essen nehmen dabei Energie auf – der Tee wird warm." },
   infrared: { titel: "Wärmebildkamera", satz: "Alles Warme sendet Infrarotstrahlung aus, auch du. Die Kamera misst sie und färbt warme Stellen hell und kalte dunkel." },
   visible: { titel: "Regenbogen", satz: "Regentropfen lenken jede Wellenlänge etwas anders ab. So zerfällt Sonnenlicht in die Farben von Rot bis Violett." },
