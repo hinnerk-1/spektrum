@@ -22,6 +22,8 @@ Umbau 11.12.2026 (Branch `claude/umbau`) als dunkles Optiklabor mit einem leucht
 - Abschnitte: Prisma (Farbregler koppelt an das Band), Versuch „Welche Welle kommt zuerst an?“, Üben (Antwort im Band antippen, Tastatur: Pfeile und Eingabetaste, dazu zwei Auswahlfragen), Stolpersteine als Zitatkarten mit Aufdecken und Erklärbild.
 - Schriften: Instrument Serif, Instrument Sans und DM Mono.
 
+Prüfbericht 12.12.2026 (Branch `claude/pruefbericht`): Handyfrage auf 2 GHz → Mikrowellen umgestellt. Üben: Bereich im Band oder über sieben Tasten wählen, Auswahl wird markiert, dann „Prüfen“; keine erweiterte Trefferzone mehr. Zähler „Sofort richtig“ wertet nur den ersten Versuch je Frage. Skalenhilfe erklärt Exponent statt Teilstrich. Welle als „schematisch, nicht maßstäblich“ beschriftet, Hilfe verweist auf Zahlen und Versuch. Stolperstein „Wärme ist keine Strahlung“ durch die Frage zum Lagerfeuer ersetzt.
+
 Offen: Szenen bei Bedarf weiter verfeinern (Hand im Röntgenbild). Den Branch nach Freigabe in `main` übernehmen.
 
 ## Geprüft

@@ -28,7 +28,7 @@ const EBENEN = {
 
 const FRAGEN = [
   { frage: "Welche Strahlung misst eine Wärmebildkamera?", bereich: "infrared", hilfe: "Suche direkt neben dem roten Ende des Lichts.", gut: "Warme Körper strahlen vor allem im Infrarot." },
-  { frage: "Womit funkt dein Handy?", bereich: "radio", hilfe: "Handys nutzen sehr lange Wellen.", gut: "Mobilfunk nutzt Radiowellen – im Bereich um 1 bis 3 GHz, dicht an den Mikrowellen." },
+  { frage: "Ein Handy sendet bei 2 GHz. In welchem Feld unseres Bands liegt das Signal?", bereich: "microwave", hilfe: "Rechne λ = c / f: 3·10⁸ m/s geteilt durch 2·10⁹ Hz. Unsere Mikrowellen reichen von 1 mm bis 1 m.", gut: "Bei 2 GHz ist die Welle rund 15 cm lang. Das liegt im Feld Mikrowellen, auch wenn man Mobilfunk oft Funk nennt." },
   { frage: "Was wird zum Durchleuchten von Knochen genutzt?", bereich: "xray", hilfe: "Die Strahlung muss viel Energie haben, aber nicht die meiste.", gut: "Röntgenstrahlung durchdringt Gewebe, Knochen halten mehr davon auf." },
   { frage: "Was wärmt den Tee im Herd?", bereich: "microwave", hilfe: "Der Name verrät es schon.", gut: "Mikrowellen geben Energie an Wassermoleküle ab." },
   { frage: "Welche Strahlung kann Sonnenbrand auslösen?", bereich: "ultraviolet", hilfe: "Sie liegt jenseits von Violett.", gut: "Ultraviolett hat mehr Energie je Photon als sichtbares Licht." },
@@ -42,7 +42,7 @@ const MYTHEN = [
   ["Licht und Radiowellen sind etwas völlig Verschiedenes.", "Beides sind elektromagnetische Wellen auf demselben Band. Sie unterscheiden sich nur in Wellenlänge, Frequenz und Energie je Photon."],
   ["Strahlung ist immer gefährlich.", "Es kommt auf die Energie je Photon, die Stärke und die Dauer an. Licht und Radiowellen sind im Alltag unbedenklich, UV und Röntgen brauchen Schutz."],
   ["Handystrahlung ist wie Röntgenstrahlung.", "Ein Röntgenphoton hat rund eine Milliarde Mal mehr Energie als ein Handy-Photon. Funkwellen können Atome nicht ionisieren."],
-  ["Wärme ist keine Strahlung.", "Warme Körper geben Infrarotstrahlung ab – auch ohne Berührung. Deshalb spürst du ein Lagerfeuer schon aus der Entfernung."],
+  ["Wie gelangt Energie vom Lagerfeuer zu deiner Haut?", "Das Feuer sendet Infrarotstrahlung aus. Sie erreicht dich auch ohne Berührung, deshalb spürst du die Wärme schon aus der Entfernung. Wärmeleitung und Strömung warmer Luft sind weitere Wege.", "Durch Strahlung"],
   ["UV-Licht kann man sehen.", "Ultraviolett ist kürzer als Violett und für unsere Augen unsichtbar. Das Lila einer Schwarzlichtlampe ist der sichtbare Rest ihres Lichts."]
 ];
 
@@ -124,6 +124,12 @@ function zeichne() {
   // Welle
   const welle = zeichneWelle(ctx, 0, 0, w, mass.welleH, { p: z.p, versatz: z.versatz, farbe });
   zeichneKlammer(ctx, 0, 0, w, welle, cx, "λ");
+  // Die Welle zeigt nur „länger/kürzer“, nicht den Maßstab
+  ctx.font = `500 ${mass.klein ? 11 : 12}px "DM Mono", monospace`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#a6b1c7";
+  ctx.fillText(mass.klein ? "WELLE SCHEMATISCH" : "WELLE SCHEMATISCH · NICHT MASSSTÄBLICH", 0, mass.bandY - 8);
 
   // Band
   bandNeu();
@@ -364,21 +370,37 @@ $("prisma-start").addEventListener("click", () => {
   prismaBild = requestAnimationFrame(schritt);
 });
 
-// Üben: Antwort im Band antippen ------------------------------------------------------------
-const quiz = { nr: 0, geloest: false, punkte: 0, versucht: 0, markiert: null, falsch: null, fokus: 3 };
+// Üben: Bereich im Band oder per Taste wählen, dann prüfen ---------------------------------
+// Es zählt nur der erste Versuch je Frage.
+const quiz = { nr: 0, geloest: false, erster: true, punkte: 0, versucht: 0, auswahl: null, markiert: null, falsch: null };
 const quizBand = $("quiz-band");
-function quizZeichnen() { zeichneMiniBand(quizBand, { markiert: quiz.markiert, falsch: quiz.falsch }); }
+const TASTEN = { radio: "Radio", microwave: "Mikrowellen", infrared: "Infrarot", visible: "Sichtbar", ultraviolet: "UV", xray: "Röntgen", gamma: "Gamma" };
+function quizZeichnen() { zeichneMiniBand(quizBand, { gewaehlt: quiz.auswahl, markiert: quiz.markiert, falsch: quiz.falsch }); }
+function punkteZeigen() { $("punkte").textContent = `${quiz.punkte} / ${quiz.versucht}`; }
 function frageZeigen() {
   const f = FRAGEN[quiz.nr];
-  quiz.geloest = false; quiz.markiert = null; quiz.falsch = null;
+  Object.assign(quiz, { geloest: false, erster: true, auswahl: null, markiert: null, falsch: null });
   $("quiz-frage").textContent = f.frage;
-  $("quiz-rueckmeldung").textContent = f.bereich ? "Tippe die Antwort im Band an." : "Wähle eine Antwort.";
+  $("quiz-rueckmeldung").textContent = f.bereich ? "Tippe ins Band oder wähle eine Taste, dann prüfe." : "Wähle eine Antwort.";
   $("quiz-weiter").hidden = true;
+  $("quiz-pruefen").hidden = true;
   $("quiz-weiter").textContent = quiz.nr === FRAGEN.length - 1 ? "Neu starten" : "Weiter";
   quizBand.hidden = !f.bereich;
   const wahl = $("quiz-wahl");
   wahl.replaceChildren();
-  (f.wahl || []).forEach((text, i) => {
+  wahl.classList.toggle("bereiche", !!f.bereich);
+  if (f.bereich) {
+    BEREICHE.forEach(b => {
+      const k = document.createElement("button");
+      k.type = "button"; k.className = "knopf"; k.textContent = TASTEN[b.id]; k.dataset.bereich = b.id;
+      k.setAttribute("aria-pressed", "false");
+      k.addEventListener("click", () => waehlen(b.id));
+      wahl.append(k);
+    });
+    quizZeichnen();
+    return;
+  }
+  f.wahl.forEach((text, i) => {
     const k = document.createElement("button");
     k.type = "button"; k.className = "knopf"; k.textContent = text;
     k.addEventListener("click", () => {
@@ -389,57 +411,73 @@ function frageZeigen() {
     });
     wahl.append(k);
   });
-  if (f.bereich) quizZeichnen();
+}
+function tastenZeigen() {
+  $("quiz-wahl").querySelectorAll("[data-bereich]").forEach(k => {
+    const id = k.dataset.bereich;
+    k.setAttribute("aria-pressed", String(id === quiz.auswahl));
+    k.classList.toggle("richtig", id === quiz.markiert);
+    k.classList.toggle("falsch", id === quiz.falsch && id !== quiz.auswahl);
+  });
+}
+function waehlen(id) {
+  if (quiz.geloest || !FRAGEN[quiz.nr].bereich) return;
+  quiz.auswahl = id;
+  $("quiz-rueckmeldung").textContent = `Gewählt: ${BEREICHE.find(b => b.id === id).name}. Jetzt prüfen.`;
+  $("quiz-pruefen").hidden = false;
+  tastenZeigen();
+  quizZeichnen();
+}
+function pruefen() {
+  const f = FRAGEN[quiz.nr];
+  if (quiz.geloest || !f.bereich || !quiz.auswahl) return;
+  const id = quiz.auswahl;
+  quiz.auswahl = null;
+  auswerten(id === f.bereich, id);
 }
 function auswerten(ok, id) {
   const f = FRAGEN[quiz.nr];
-  quiz.versucht++;
-  if (ok) { quiz.punkte++; quiz.geloest = true; quiz.markiert = id || null; quiz.falsch = null; }
+  if (quiz.erster) { quiz.versucht++; if (ok) quiz.punkte++; quiz.erster = false; }
+  if (ok) { quiz.geloest = true; quiz.markiert = id || null; quiz.falsch = null; }
   else quiz.falsch = id || null;
-  $("quiz-rueckmeldung").textContent = ok ? "Richtig. " + f.gut : "Noch nicht. " + f.hilfe;
+  const name = id ? BEREICHE.find(b => b.id === id).name + ": " : "";
+  $("quiz-rueckmeldung").textContent = (ok ? "Richtig. " : `Noch nicht. ${name}`) + (ok ? f.gut : f.hilfe);
   $("quiz-weiter").hidden = !ok;
-  $("punkte").textContent = `${quiz.punkte} / ${quiz.versucht}`;
-  if (f.bereich) quizZeichnen();
+  $("quiz-pruefen").hidden = true;
+  punkteZeigen();
+  if (f.bereich) { tastenZeigen(); quizZeichnen(); }
   if (ok && f.bereich) setze(BEREICHE.find(b => b.id === id).punkt);
 }
-function bandAntwort(id) {
-  const f = FRAGEN[quiz.nr];
-  if (quiz.geloest || !f.bereich) return;
-  auswerten(id === f.bereich, id);
-}
+// Genau der getroffene Bereich zählt – keine Trefferzone, die in Nachbarbereiche greift.
 quizBand.addEventListener("click", ev => {
   const r = quizBand.getBoundingClientRect();
-  const p = P_MIN + (ev.clientX - r.left) / r.width * (P_MAX - P_MIN);
-  // sichtbares Licht ist schmal: großzügig treffen
-  const vis = BEREICHE[3];
-  const visMitte = (vis.start + BEREICHE[4].start) / 2;
-  const nahLicht = Math.abs(p - visMitte) / (P_MAX - P_MIN) * r.width < 14;
-  bandAntwort(nahLicht ? "visible" : bereichBei(p).id);
+  waehlen(bereichBei(P_MIN + (ev.clientX - r.left) / r.width * (P_MAX - P_MIN)).id);
 });
 quizBand.addEventListener("keydown", ev => {
   if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
     ev.preventDefault();
-    quiz.fokus = (quiz.fokus + (ev.key === "ArrowRight" ? 1 : -1) + BEREICHE.length) % BEREICHE.length;
-    if (!quiz.geloest) { quiz.markiert = BEREICHE[quiz.fokus].id; quiz.falsch = null; quizZeichnen(); quiz.markiert = null; }
-    $("quiz-rueckmeldung").textContent = BEREICHE[quiz.fokus].name + " – Eingabetaste zum Antworten.";
+    const i = BEREICHE.findIndex(b => b.id === quiz.auswahl);
+    const n = i < 0 ? 3 : (i + (ev.key === "ArrowRight" ? 1 : -1) + BEREICHE.length) % BEREICHE.length;
+    waehlen(BEREICHE[n].id);
   }
-  if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); bandAntwort(BEREICHE[quiz.fokus].id); }
+  if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pruefen(); }
 });
+$("quiz-pruefen").addEventListener("click", pruefen);
 $("quiz-weiter").addEventListener("click", () => {
   quiz.nr = (quiz.nr + 1) % FRAGEN.length;
-  if (quiz.nr === 0) { quiz.punkte = 0; quiz.versucht = 0; $("punkte").textContent = "0 / 0"; }
+  if (quiz.nr === 0) { quiz.punkte = 0; quiz.versucht = 0; punkteZeigen(); }
   frageZeigen();
   (FRAGEN[quiz.nr].bereich ? quizBand : $("quiz-wahl").querySelector("button"))?.focus();
 });
 
 // Stolpersteine ----------------------------------------------------------------------------
-MYTHEN.forEach(([satz, antwort], i) => {
+MYTHEN.forEach(([satz, antwort, urteil], i) => {
   const karte = document.createElement("article");
   karte.className = "mythos";
   const id = "mythos-" + i;
-  karte.innerHTML = `<blockquote>„${satz}“</blockquote>
+  karte.innerHTML = `<blockquote>${urteil ? satz : `„${satz}“`}</blockquote>
     <button type="button" class="knopf" aria-expanded="false" aria-controls="${id}">Aufdecken</button>
-    <div class="aufgedeckt" id="${id}" hidden>${erklaerBild(i)}<p class="urteil">Stimmt nicht</p><p>${antwort}</p></div>`;
+    <div class="aufgedeckt" id="${id}" hidden>${erklaerBild(i)}<p class="urteil${urteil ? " antwort" : ""}">${urteil || "Stimmt nicht"}</p><p>${antwort}</p></div>`;
   const knopf = karte.querySelector("button");
   knopf.addEventListener("click", () => {
     const offen = knopf.getAttribute("aria-expanded") === "true";

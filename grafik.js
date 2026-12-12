@@ -387,17 +387,19 @@ function zeichnePrisma(canvas, nm, fortschritt) {
 }
 
 // Kleines Antwort-Band für das Üben
-function zeichneMiniBand(canvas, { markiert, falsch }) {
+function zeichneMiniBand(canvas, { gewaehlt, markiert, falsch }) {
   const { ctx, w, h } = passend(canvas);
   ctx.clearRect(0, 0, w, h);
-  zeichneBand(ctx, 0, 0, w, h, { ebene: "spectrum", aktiv: markiert });
+  zeichneBand(ctx, 0, 0, w, h, { ebene: "spectrum", aktiv: markiert || gewaehlt });
   const px = p => (p - P_MIN) / (P_MAX - P_MIN) * w;
-  [[markiert, "rgba(160,255,200,.95)"], [falsch, "rgba(255,150,150,.95)"]].forEach(([id, farbe]) => {
+  // Rahmen um den ganzen Bereich; schmale Bereiche (Licht) bekommen einen mittigen Mindestrahmen
+  [[falsch, "rgba(255,150,150,.95)"], [gewaehlt, "rgba(255,255,255,.98)"], [markiert, "rgba(160,255,200,.95)"]].forEach(([id, farbe]) => {
     if (!id) return;
     const i = BEREICHE.findIndex(b => b.id === id);
     const a = px(BEREICHE[i].start), e = px(bereichEnde(i));
+    const bw = Math.max(10, e - a - 2), bx = Math.min(w - 1.5 - bw, Math.max(1.5, (a + e) / 2 - bw / 2));
     ctx.strokeStyle = farbe;
     ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.roundRect(Math.max(1.5, a + 1), 1.5, Math.max(8, e - a - 2), h - 3, 8); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(bx, 1.5, bw, h - 3, Math.min(8, bw / 2)); ctx.stroke();
   });
 }

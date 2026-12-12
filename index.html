@@ -74,7 +74,7 @@
       <details class="hilfe">
         <summary>Zehnerpotenzen lesen</summary>
         <div class="hilfe-inhalt">
-          <p>Jeder Schritt auf der Skala ist ein Faktor 10. Von 10³ zu 10⁶ wird ein Wert also 1000-mal größer. So passen Radiowellen, die so lang wie ein Fußballfeld sind, und Gammastrahlung, die kleiner als ein Atom ist, auf dasselbe Band.</p>
+          <p>Steigt der Exponent um eins, verzehnfacht sich der Wert. Lies deshalb beide Exponenten ab: Von 10³ zu 10⁶ wird ein Wert 1000-mal größer, nicht nur dreimal. So passen Radiowellen, die so lang wie ein Fußballfeld sind, und Gammastrahlung, die kleiner als ein Atom ist, auf dasselbe Band.</p>
           <dl class="potenzen">
             <div><dt>10³</dt><dd>1000</dd></div>
             <div><dt>10⁰</dt><dd>1</dd></div>
@@ -83,6 +83,7 @@
             <div><dt>10⁻⁹ m</dt><dd>1 nm</dd></div>
           </dl>
           <p>Im Vakuum gilt λ = c / f und E = h · f. Je kürzer die Welle, desto höher Frequenz und Energie.</p>
+          <p>Die Welle über dem Band ist schematisch: Sie zeigt nur, ob die Welle länger oder kürzer wird. Bei 1 und 2 GHz sieht sie fast gleich aus. Vergleiche Wellenlängen deshalb mit den Zahlen unter der Szene oder im <a href="#versuch">Versuch</a>, der einen festen Maßstab hat.</p>
         </div>
       </details>
     </section>
@@ -128,18 +129,18 @@
           <p class="kicker">Üben</p>
           <h2 id="ueben-titel">Wo liegt das im Band?</h2>
         </div>
-        <p class="punkte" id="punkte" aria-live="polite">0 / 0</p>
+        <p class="punkte" aria-live="polite"><span class="kicker">Sofort richtig</span><span id="punkte">0 / 0</span></p>
       </div>
       <p class="frage" id="quiz-frage"></p>
-      <canvas id="quiz-band" class="quiz-band" tabindex="0" role="listbox" aria-label="Antwort im Band antippen, mit Pfeiltasten wählen und mit Eingabetaste bestätigen"></canvas>
+      <canvas id="quiz-band" class="quiz-band" tabindex="0" role="listbox" aria-label="Bereich im Band antippen oder mit Pfeiltasten wählen, mit Eingabetaste prüfen"></canvas>
       <div class="quiz-wahl" id="quiz-wahl" role="group" aria-label="Antwort auswählen"></div>
-      <div class="quiz-fuss"><p id="quiz-rueckmeldung" role="status"></p><button type="button" class="knopf hell" id="quiz-weiter" hidden>Weiter</button></div>
+      <div class="quiz-fuss"><p id="quiz-rueckmeldung" role="status"></p><button type="button" class="knopf hell" id="quiz-pruefen" hidden>Prüfen</button><button type="button" class="knopf hell" id="quiz-weiter" hidden>Weiter</button></div>
     </section>
 
     <section class="abschnitt spalte" id="stolpersteine" aria-labelledby="mythen-titel">
       <p class="kicker">Stolpersteine</p>
       <h2 id="mythen-titel">Stimmt das?</h2>
-      <p class="abschnitt-lead">Diese Sätze hört man oft. Entscheide zuerst selbst, dann deck auf.</p>
+      <p class="abschnitt-lead">Diese Sätze und Fragen hört man oft. Überlege zuerst selbst, dann deck auf.</p>
       <div class="mythen" id="mythen"></div>
     </section>
   </main>

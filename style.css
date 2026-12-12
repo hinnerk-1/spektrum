@@ -140,16 +140,20 @@ input[type="range"] { width: 100%; height: 44px; margin: 0; background: transpar
 .spieler { display: grid; grid-template-columns: 160px 1fr 160px; gap: 16px; align-items: center; margin-top: 16px; }
 .beobachtung { font-weight: 600; margin: 16px 0; }
 
-.punkte { margin: 0; font: 500 16px/44px var(--mono); color: var(--leise); }
+.punkte { margin: 0; font: 500 16px/24px var(--mono); color: var(--leise); text-align: right; }
+.punkte .kicker { display: block; margin: 0; white-space: nowrap; }
 .frage { font: 400 28px/1.2 var(--serif); margin: 0 0 16px; }
 .quiz-band { display: block; width: 100%; height: 72px; cursor: pointer; border-radius: 12px; touch-action: manipulation; }
 .quiz-band[hidden] { display: none; }
 .quiz-wahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .quiz-wahl:empty { display: none; }
+.quiz-wahl.bereiche { grid-template-columns: repeat(7, 1fr); margin-top: 8px; }
+.quiz-wahl.bereiche .knopf { padding: 0 8px; }
 .quiz-wahl .richtig { background: #9ff0c0; color: #06210f; border-color: #9ff0c0; }
 .quiz-wahl .falsch { border-color: #ff9a9a; color: #ffb4b4; }
 .quiz-fuss { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 16px; min-height: 44px; }
 .quiz-fuss p { margin: 0; color: var(--leise); }
+.quiz-fuss .knopf { flex: 0 0 auto; }
 
 .mythen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .mythos { display: flex; flex-direction: column; gap: 16px; padding: 24px; border: 1px solid var(--linie); border-radius: 12px; background: var(--flaeche); }
@@ -159,6 +163,7 @@ input[type="range"] { width: 100%; height: 44px; margin: 0; background: transpar
 .mythos .aufgedeckt[hidden] { display: none; }
 .mythos svg { width: 100%; height: auto; background: #070a12; border-radius: 8px; border: 1px solid var(--linie); }
 .mythos .urteil { margin: 0; font: 500 12px/16px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #ffb4b4; }
+.mythos .urteil.antwort { color: #9ff0c0; }
 .mythos .aufgedeckt p { margin: 0; color: var(--leise); font-size: 16px; }
 
 .fuss { padding: 24px 0 48px; border-top: 1px solid var(--linie); color: var(--leise); font-size: 14px; }
@@ -173,6 +178,7 @@ input[type="range"] { width: 100%; height: 44px; margin: 0; background: transpar
   .ebene-auswahl { grid-column: auto; }
   .prisma { grid-template-columns: 1fr; }
   .mythen { grid-template-columns: repeat(2, 1fr); }
+  .quiz-wahl.bereiche { grid-template-columns: repeat(4, 1fr); }
   .werkzeug { margin-top: -16px; }
 }
 
@@ -217,6 +223,7 @@ input[type="range"] { width: 100%; height: 44px; margin: 0; background: transpar
   .frage { font-size: 24px; }
   .quiz-band { height: 64px; }
   .quiz-wahl { grid-template-columns: 1fr; }
+  .quiz-wahl.bereiche { grid-template-columns: repeat(3, 1fr); }
   .mythen { grid-template-columns: 1fr; }
   .mythos { padding: 16px; }
   .mythos blockquote { font-size: 22px; }
