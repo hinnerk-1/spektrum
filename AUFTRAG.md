@@ -34,3 +34,7 @@ Bildschirmfotos in Chrome (ohne Kopf) bei 390 × 844, 820 × 1180 und 1180 × 82
 Welche Welle kommt zuerst an? Zwei Signale starten gleichzeitig im Vakuum. Wähle eine Frequenz für B und beobachte die Spitzen der beiden Signale. Die Zeitleiste lässt sich anhalten oder direkt verschieben. Bei reduzierter Bewegung schaltet der Startknopf schrittweise weiter.
 
 Die drehbare Projektion zeigt elektrisches und magnetisches Feld und den Abstand zwischen Wellenbergen.
+
+## Browser-Icon
+
+Der Seitentitel im Browser-Tab hat ein eigenes PNG-Favicon. Das Icon wurde bei 16 Pixeln visuell geprüft. Der relative Pfad und die PNG-Datei wurden im lokalen Stand geprüft.
