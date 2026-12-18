@@ -3,6 +3,7 @@
 ## Für Lernende
 
 - Die Seite richtet sich an Schülerinnen und Schüler. Eine zentrale interaktive Darstellung steht im Vordergrund. Auswahl, Beschriftung und Rückmeldung zeigen, was sich beobachten oder vergleichen lässt.
+- **Zweck vor Mittel:** Zuerst steht fest, was Lernende nach der Nutzung können oder verstanden haben müssen (Lernziel, dazu die Fehlvorstellung, die ausgeräumt wird). Erst danach werden Darstellung, Interaktion und Animation gewählt. Jedes Element muss sich auf dieses Ziel zurückführen lassen, sonst entfällt es.
 - Die Reihenfolge ist Modell, Lernweg, Übung und aufdeckbare Stolpersteine. Ein Alltagsbeispiel verbindet den Fachbegriff mit einer vertrauten Situation. Bei Analogien die Grenze des Vergleichs nennen.
 - Stolpersteine und Lernhilfen fachlich recherchieren und in `RECHERCHE.md` belegen. Auf der Lernseite genügt eine kurze Quellenzeile.
 
